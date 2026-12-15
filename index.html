@@ -451,6 +451,12 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('upd').textContent = 'Đang tải…';
   call(key).then(j => {
    if (!j || !j.ok) { key = ''; try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(j && j.error); return; }
+   if (j.suKien !== admSK) {
+    el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
+    rows = []; draw(); ['sKhach','sCo','sKo'].forEach(i => el(i).textContent = '–');
+    el('glist').innerHTML = '<div class="empty" style="color:#c0392b;font-weight:600">Máy chủ Apps Script chưa tách riêng 2 ngày nên chưa hiện số liệu, để tránh lẫn dữ liệu. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).</div>';
+    el('upd').textContent = ''; return;
+   }
    el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
    el('sKhach').textContent = j.tongKhach; el('sCo').textContent = j.soPhanHoiCo; el('sKo').textContent = j.soVang;
    const t = j.tongPhanHoi || 1;

@@ -135,6 +135,7 @@ form.login input::placeholder{color:#8a6b72}
 .tile.main{background:var(--wineBg);color:#fff}
 .tile.main b{color:#e8c36f;font-size:clamp(48px,8vw,72px)}
 .tile.main span{color:#f1c9c4}
+.tile.main em{font-style:normal;color:#fff;font-weight:600}
 .split{display:flex;height:14px;border-radius:999px;overflow:hidden;background:var(--line);margin:18px 0 6px}
 .split i{display:block;height:100%}
 .split .y{background:#e8c36f}.split .n{background:#c94f6d}
@@ -180,7 +181,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 .eye:focus-visible{outline:2px solid var(--wine)}
 .ver{display:block;margin-top:12px;font-size:13px;color:var(--soft);opacity:.85}
 .ver.bad{color:#c0392b;opacity:1;font-weight:600}
-.charts{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin-top:20px}
+.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
 @media(max-width:720px){.charts{grid-template-columns:minmax(0,1fr)}}
 .chart{background:var(--card);border-radius:20px;padding:18px 18px 14px;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
 .chart h4{font-family:"Playfair Display",Georgia,serif;font-size:20px;color:var(--wine);margin:0}
@@ -311,7 +312,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   <div id="dash" hidden>
    <div class="evt" id="evt" role="tablist"><button type="button" role="tab" data-sk="2812" aria-selected="true">Sự kiện 28/12</button><button type="button" role="tab" data-sk="2412" aria-selected="false">Sự kiện 24/12</button></div>
    <div class="tiles">
-    <div class="tile main"><b id="sKhach">0</b><span>khách sẽ đến dự</span></div>
+    <div class="tile main"><b id="sKhach">0</b><span>khách sẽ đến dự <em id="sTen"></em></span></div>
     <div class="tile"><b id="sCo">0</b><span>phản hồi tham dự</span></div>
     <div class="tile"><b id="sKo">0</b><span>không tham dự</span></div>
    </div>
@@ -319,7 +320,6 @@ form.login .pwbox input{margin:0;padding-right:54px}
    <div class="legend"><span id="lgY"></span><span id="lgN"></span></div>
    <div class="charts">
     <section class="chart"><h4>Khách đăng ký theo ngày gửi</h4><p class="sub">Số khách sẽ đến trong các phản hồi gửi mỗi ngày (cột đậm là hôm nay)</p><div class="cols" id="cDay"></div></section>
-    <section class="chart"><h4>So sánh hai sự kiện</h4><p class="sub">Số khách sẽ đến và số phản hồi của từng ngày</p><div id="cCmp"></div></section>
    </div>
    <div class="tools">
     <input id="q" type="search" placeholder="Tìm theo tên hoặc số điện thoại" aria-label="Tìm khách">
@@ -357,7 +357,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.1'; // phiên bản thiệp, cần máy chủ Apps Script cùng bản
+ const PHIEN_BAN = '3.2'; // phiên bản thiệp, cần máy chủ Apps Script cùng bản
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxtx5uNLTA9xxgQWzSQREuzsRBrRJeQytpR_hKv_UZVbg-3ZTWs5tW0sMn1yGuO7APj/exec';
  const el = id => document.getElementById(id);
@@ -476,11 +476,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const oth = sk => sk === '2812' ? '2412' : '2812';
  const stamp = () => 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
  // Lưu tạm số liệu trong phiên để mở lại là hiện ngay
- try { STATS = JSON.parse(sessionStorage.getItem('tkData') || '{}'); TT = JSON.parse(sessionStorage.getItem('tkTT') || '{}'); } catch (e) {}
- const saveCache = () => { try { sessionStorage.setItem('tkData', JSON.stringify(STATS)); sessionStorage.setItem('tkTT', JSON.stringify(TT)); } catch (e) {} };
+ try { STATS = JSON.parse(sessionStorage.getItem('tkData32') || '{}'); TT = JSON.parse(sessionStorage.getItem('tkTT32') || '{}'); } catch (e) {}
+ const saveCache = () => { try { sessionStorage.setItem('tkData32', JSON.stringify(STATS)); sessionStorage.setItem('tkTT32', JSON.stringify(TT)); } catch (e) {} };
  function render(j){
   el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
-  el('sKhach').textContent = j.tongKhach; el('sCo').textContent = j.soPhanHoiCo; el('sKo').textContent = j.soVang;
+  el('sTen').textContent = TT[admSK] ? '· ' + TT[admSK].tenBuoi : ''; el('sKhach').textContent = j.tongKhach; el('sCo').textContent = j.soPhanHoiCo; el('sKo').textContent = j.soVang;
   const t = j.tongPhanHoi || 1;
   el('bY').style.width = (j.soPhanHoiCo / t * 100) + '%'; el('bN').style.width = (j.soVang / t * 100) + '%';
   el('lgY').textContent = j.soPhanHoiCo + ' tham dự'; el('lgN').textContent = j.soVang + ' không đến · tổng ' + j.tongPhanHoi + ' phản hồi';
@@ -508,7 +508,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const cur = admSK;
   // Gọi song song cả hai sự kiện
   callSK(key, cur).then(j => {
-   if (j && !j.ok) { key = ''; STATS = {}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tkData'); } catch (e) {} showLogin(j.error); return; }
+   if (j && !j.ok) { key = ''; STATS = {}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tkData32'); } catch (e) {} showLogin(j.error); return; }
    take(cur, j);
   }).catch(() => { if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
   callSK(key, oth(cur)).then(j => take(oth(cur), j)).catch(() => {});
@@ -522,15 +522,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const td = new Date(), tdk = pad(td.getDate()) + '/' + pad(td.getMonth() + 1);
   el('cDay').innerHTML = keys.length ? keys.map(k => '<div class="col' + (k === tdk ? ' today' : '') + '" title="' + by[k].n + ' phản hồi"><b>' + by[k].k + '</b><i style="height:' + (by[k].k / mx * 100) + '%"></i><span>' + k + '</span></div>').join('')
    : '<p class="empty-c">Chưa có dữ liệu.</p>';
-  // so sánh 2 sự kiện
-  const ids = ['2812', '2412'].filter(i => STATS[i]);
-  const mk = Math.max(1, ...ids.map(i => STATS[i].tongKhach));
-  el('cCmp').innerHTML = ids.map(i => {
-   const st = STATS[i], inf = TT[i] || {}, nm = inf.tenBuoi ? inf.tenBuoi + ' · ' + ddmm(inf) : (i === '2812' ? 'Sự kiện 28/12' : 'Sự kiện 24/12');
-   return '<div class="cmp' + (i === admSK ? ' cur' : '') + '"><div class="nm">' + esc(nm) + '<small>' + st.tongKhach + ' khách</small></div>' +
-    '<div class="bar"><i style="width:' + Math.max(4, st.tongKhach / mk * 100) + '%">' + st.tongKhach + '</i></div>' +
-    '<div class="meta">' + st.soPhanHoiCo + ' tham dự · ' + st.soVang + ' không đến · ' + st.tongPhanHoi + ' phản hồi</div></div>';
-  }).join('') || '<p class="empty-c">Đang tải…</p>';
+
  }
  function draw(){
   const q = el('q').value.trim().toLowerCase();
@@ -559,7 +551,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('admX').addEventListener('click', closeAdm);
  el('lback').addEventListener('click', closeAdm);
  el('admRef').addEventListener('click', load);
- el('admOut').addEventListener('click', () => { key = ''; rows = []; STATS = {}; TT = {}; try { sessionStorage.removeItem('tkData'); sessionStorage.removeItem('tkTT'); } catch (e) {} try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(); });
+ el('admOut').addEventListener('click', () => { key = ''; rows = []; STATS = {}; TT = {}; try { sessionStorage.removeItem('tkData32'); sessionStorage.removeItem('tkTT32'); } catch (e) {} try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(); });
  el('q').addEventListener('input', draw);
  const ddmm = i => { const p = parts(i); return pad(p.d) + '/' + pad(p.m); };
  function tabs(){

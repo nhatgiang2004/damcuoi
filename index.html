@@ -180,6 +180,26 @@ form.login .pwbox input{margin:0;padding-right:54px}
 .eye:focus-visible{outline:2px solid var(--wine)}
 .ver{display:block;margin-top:12px;font-size:13px;color:var(--soft);opacity:.85}
 .ver.bad{color:#c0392b;opacity:1;font-weight:600}
+.charts{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px;margin-top:20px}
+@media(max-width:720px){.charts{grid-template-columns:minmax(0,1fr)}}
+.chart{background:var(--card);border-radius:20px;padding:18px 18px 14px;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
+.chart h4{font-family:"Playfair Display",Georgia,serif;font-size:20px;color:var(--wine);margin:0}
+.chart .sub{margin:2px 0 14px;font-size:13px;color:var(--soft)}
+.cols{display:flex;align-items:flex-end;gap:6px;height:170px;overflow-x:auto;padding-bottom:2px}
+.col{flex:1 0 34px;max-width:64px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%}
+.col b{font-size:13px;color:var(--wine);margin-bottom:3px}
+.col i{display:block;width:100%;background:#e8c36f;border-radius:8px 8px 3px 3px;min-height:3px}
+.col.today i{background:var(--wineBg)}
+.col span{font-size:13px;color:var(--soft);margin-top:5px;white-space:nowrap}
+.cmp{margin-bottom:14px}
+.cmp:last-child{margin-bottom:0}
+.cmp .nm{display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:15px;margin-bottom:6px}
+.cmp .nm small{font-weight:400;color:var(--soft);font-size:13px}
+.cmp .bar{height:26px;border-radius:8px;background:var(--line);overflow:hidden;display:flex}
+.cmp .bar i{display:flex;align-items:center;justify-content:flex-end;padding-right:8px;font-style:normal;font-weight:700;font-size:13px;color:#4a1020;background:#e8c36f;min-width:28px}
+.cmp.cur .bar i{background:var(--wineBg);color:#fff}
+.cmp .meta{font-size:13px;color:var(--soft);margin-top:4px}
+.empty-c{color:var(--soft);font-size:15px;align-self:center;margin:auto}
 </style>
 </head>
 <body>
@@ -297,6 +317,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
    </div>
    <div class="split" aria-hidden="true"><i class="y" id="bY"></i><i class="n" id="bN"></i></div>
    <div class="legend"><span id="lgY"></span><span id="lgN"></span></div>
+   <div class="charts">
+    <section class="chart"><h4>Khách đăng ký theo ngày gửi</h4><p class="sub">Số khách sẽ đến trong các phản hồi gửi mỗi ngày (cột đậm là hôm nay)</p><div class="cols" id="cDay"></div></section>
+    <section class="chart"><h4>So sánh hai sự kiện</h4><p class="sub">Số khách sẽ đến và số phản hồi của từng ngày</p><div id="cCmp"></div></section>
+   </div>
    <div class="tools">
     <input id="q" type="search" placeholder="Tìm theo tên hoặc số điện thoại" aria-label="Tìm khách">
     <div class="flt" id="flt"><button type="button" data-f="all" aria-pressed="true">Tất cả</button><button type="button" data-f="y" aria-pressed="false">Tham dự</button><button type="button" data-f="n" aria-pressed="false">Không đến</button></div>
@@ -333,7 +357,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.0'; // phiên bản thiệp, cần máy chủ Apps Script cùng bản
+ const PHIEN_BAN = '3.1'; // phiên bản thiệp, cần máy chủ Apps Script cùng bản
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxtx5uNLTA9xxgQWzSQREuzsRBrRJeQytpR_hKv_UZVbg-3ZTWs5tW0sMn1yGuO7APj/exec';
  const el = id => document.getElementById(id);
@@ -439,13 +463,15 @@ form.login .pwbox input{margin:0;padding-right:54px}
  upd();
  // ===== Đăng nhập & thống kê =====
  const adm = el('adm'), pw = el('pw'), lerr = el('lerr'), lgo = el('lgo');
+  const sdtFix = v => { v = String(v || ''); return /^\d{9}$/.test(v) ? '0' + v : v; };
  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- let key = '', rows = [], fl = 'all', admSK = SU_KIEN, TT = {};
+ let key = '', rows = [], fl = 'all', admSK = SU_KIEN, TT = {}, STATS = {};
  try { key = sessionStorage.getItem('tk') || ''; } catch (e) {}
  const openAdm = () => { adm.hidden = false; document.body.style.overflow = 'hidden'; if (key) load(); else showLogin(); };
  const closeAdm = () => { adm.hidden = true; document.body.style.overflow = ''; };
  function showLogin(msg){ el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.type = 'password'; el('eyeOn').style.display = ''; el('eyeOff').style.display = 'none'; pw.focus(); }
  const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).'}) : j;
+ function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
  function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
  function load(){
   el('upd').textContent = 'Đang tải…';
@@ -462,10 +488,33 @@ form.login .pwbox input{margin:0;padding-right:54px}
    const t = j.tongPhanHoi || 1;
    el('bY').style.width = (j.soPhanHoiCo / t * 100) + '%'; el('bN').style.width = (j.soVang / t * 100) + '%';
    el('lgY').textContent = j.soPhanHoiCo + ' tham dự'; el('lgN').textContent = j.soVang + ' không đến · tổng ' + j.tongPhanHoi + ' phản hồi';
-   rows = j.ds || []; draw();
+   rows = (j.ds || []).map(r => Object.assign({}, r, {sdt: sdtFix(r.sdt)})); draw(); STATS[admSK] = j; charts(); loadOther();
    if (j.thongTin) { TT = j.thongTin; tabs(); fillInfo(); }
    el('upd').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
   }).catch(() => { el('upd').textContent = ''; if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
+ }
+ function loadOther(){
+  const o = admSK === '2812' ? '2412' : '2812';
+  callSK(key, o).then(j => { if (j && j.ok && j.suKien === o) { STATS[o] = j; charts(); } }).catch(() => {});
+ }
+ function charts(){
+  // theo ngày gửi
+  const by = {};
+  for (const r of rows) { const d = String(r.thoiGian).slice(0, 5); if (!/^\d\d\/\d\d$/.test(d)) continue; by[d] = by[d] || {k:0, n:0}; by[d].n++; if (r.thamDu) by[d].k += r.soKhach; }
+  const keys = Object.keys(by).sort((a, b) => a.slice(3) + a.slice(0, 2) < b.slice(3) + b.slice(0, 2) ? -1 : 1);
+  const mx = Math.max(1, ...keys.map(k => by[k].k));
+  const td = new Date(), tdk = pad(td.getDate()) + '/' + pad(td.getMonth() + 1);
+  el('cDay').innerHTML = keys.length ? keys.map(k => '<div class="col' + (k === tdk ? ' today' : '') + '" title="' + by[k].n + ' phản hồi"><b>' + by[k].k + '</b><i style="height:' + (by[k].k / mx * 100) + '%"></i><span>' + k + '</span></div>').join('')
+   : '<p class="empty-c">Chưa có dữ liệu.</p>';
+  // so sánh 2 sự kiện
+  const ids = ['2812', '2412'].filter(i => STATS[i]);
+  const mk = Math.max(1, ...ids.map(i => STATS[i].tongKhach));
+  el('cCmp').innerHTML = ids.map(i => {
+   const st = STATS[i], inf = TT[i] || {}, nm = inf.tenBuoi ? inf.tenBuoi + ' · ' + ddmm(inf) : (i === '2812' ? 'Sự kiện 28/12' : 'Sự kiện 24/12');
+   return '<div class="cmp' + (i === admSK ? ' cur' : '') + '"><div class="nm">' + esc(nm) + '<small>' + st.tongKhach + ' khách</small></div>' +
+    '<div class="bar"><i style="width:' + Math.max(4, st.tongKhach / mk * 100) + '%">' + st.tongKhach + '</i></div>' +
+    '<div class="meta">' + st.soPhanHoiCo + ' tham dự · ' + st.soVang + ' không đến · ' + st.tongPhanHoi + ' phản hồi</div></div>';
+  }).join('') || '<p class="empty-c">Đang tải…</p>';
  }
  function draw(){
   const q = el('q').value.trim().toLowerCase();

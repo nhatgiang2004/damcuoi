@@ -693,7 +693,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
     btn.disabled = false; btn.textContent = 'Lưu danh sách';
     if (j && j.ok && Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); setRows(j.moiQuanHe); el('mWarn').hidden = true; m.className = 'imsg ok'; m.textContent = 'Đã lưu vào sheet Moiquanhe. Phiếu đăng ký đã dùng danh sách mới.'; }
     else if (j && j.ok) { m.className = 'imsg bad'; m.textContent = 'Apps Script chưa có tính năng này. Vui lòng cập nhật Code.gs bản 3.10.'; }
-    else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
+    else { m.className = 'imsg bad'; m.textContent = j && j.error === 'Thiếu thông tin' ? 'Apps Script đang chạy bản cũ nên chưa lưu được. Vui lòng triển khai Code.gs 3.10 (Phiên bản mới).' : ((j && j.error) || 'Không lưu được, vui lòng thử lại.'); }
    }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu danh sách'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
  el('flt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fl = b.dataset.f; for (const x of el('flt').children) x.setAttribute('aria-pressed', x === b); draw(); });

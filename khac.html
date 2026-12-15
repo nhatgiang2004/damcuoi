@@ -201,6 +201,12 @@ form.login .pwbox input{margin:0;padding-right:54px}
 .cmp.cur .bar i{background:var(--wineBg);color:#fff}
 .cmp .meta{font-size:13px;color:var(--soft);margin-top:4px}
 .empty-c{color:var(--soft);font-size:15px;align-self:center;margin:auto}
+.updbar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:60;display:flex;gap:12px;align-items:center;flex-wrap:wrap;justify-content:center;background:#2a0d16;color:#fff;padding:12px 14px 12px 18px;border-radius:18px;box-shadow:0 16px 40px -12px rgba(0,0,0,.6);width:min(560px,calc(100% - 32px))}
+.updbar p{margin:0;flex:1 1 200px;font-size:15px}
+.updbar small{display:block;color:#f1c9c4;font-size:13px}
+.updbar button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#e8c36f;color:#4a1020;cursor:pointer}
+.updbar button.x{background:none;color:#f1c9c4;font-weight:600;padding:8px 10px}
+.vchk{font:inherit;font-size:13px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 8px}
 </style>
 </head>
 <body>
@@ -291,7 +297,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
 <p class="thanks">Xin chân thành cảm ơn!</p>
 </main>
 <footer>Minh Nhật ♥ Quỳnh Anh · <span id="fdate">24.12.2026</span><br>
-<button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản thiệp 3.0</span></footer>
+<button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản thiệp 3.3</span><button class="vchk" id="vchk" type="button">Kiểm tra cập nhật</button></footer>
+<div class="updbar" id="updbar" role="status" hidden><p><b id="updT">Đã có phiên bản mới</b><small id="updN"></small></p><button type="button" id="updGo">Cập nhật ngay</button><button type="button" class="x" id="updX">Để sau</button></div>
 
 <div class="adm" id="adm" role="dialog" aria-modal="true" aria-labelledby="admT" hidden>
  <div class="adm-top">
@@ -357,7 +364,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.2'; // phiên bản thiệp, cần máy chủ Apps Script cùng bản
+ const PHIEN_BAN = '3.3'; // phiên bản thiệp
+ const MAY_CHU = '3.2';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxtx5uNLTA9xxgQWzSQREuzsRBrRJeQytpR_hKv_UZVbg-3ZTWs5tW0sMn1yGuO7APj/exec';
  const el = id => document.getElementById(id);
@@ -403,7 +411,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (j && j.ok && j.info && j.info.ngay) applyInfo(j.info);
   const sv = j && j.phienBan;
   ver.textContent = 'Phiên bản thiệp ' + PHIEN_BAN + ' · Máy chủ ' + (sv || 'bản cũ, cần cập nhật Apps Script');
-  ver.classList.toggle('bad', sv !== PHIEN_BAN);
+  ver.classList.toggle('bad', !sv || newer(MAY_CHU, sv));
+  if (sv && newer(MAY_CHU, sv)) ver.textContent += ' (cần cập nhật Apps Script lên ' + MAY_CHU + ')';
  }).catch(() => { ver.textContent = 'Phiên bản thiệp ' + PHIEN_BAN + ' · Không kết nối được máy chủ'; ver.classList.add('bad'); });
 
  const f = el('f'), err = el('err'), khac = el('khac'), numBox = el('numBox'), go = el('go');
@@ -470,7 +479,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const openAdm = () => { adm.hidden = false; document.body.style.overflow = 'hidden'; if (key) load(); else showLogin(); };
  const closeAdm = () => { adm.hidden = true; document.body.style.overflow = ''; };
  function showLogin(msg){ el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.type = 'password'; el('eyeOn').style.display = ''; el('eyeOff').style.display = 'none'; pw.focus(); }
- const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).'}) : j;
+ const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + MAY_CHU + ' (Phiên bản mới).'}) : j;
  function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
  function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
  const oth = sk => sk === '2812' ? '2412' : '2812';
@@ -489,7 +498,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  function oldServer(){
   el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
   rows = []; draw(); ['sKhach','sCo','sKo'].forEach(i => el(i).textContent = '–');
-  el('glist').innerHTML = '<div class="empty" style="color:#c0392b;font-weight:600">Máy chủ Apps Script chưa tách riêng 2 ngày nên chưa hiện số liệu, để tránh lẫn dữ liệu. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).</div>';
+  el('glist').innerHTML = '<div class="empty" style="color:#c0392b;font-weight:600">Máy chủ Apps Script chưa tách riêng 2 ngày nên chưa hiện số liệu, để tránh lẫn dữ liệu. Vui lòng triển khai Code.gs bản ' + MAY_CHU + ' (Phiên bản mới).</div>';
   el('upd').textContent = '';
  }
  // Nhận kết quả của một sự kiện: lưu lại, vẽ nếu đang xem sự kiện đó
@@ -589,6 +598,34 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('flt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fl = b.dataset.f; for (const x of el('flt').children) x.setAttribute('aria-pressed', x === b); draw(); });
  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !adm.hidden && modal.hidden) closeAdm(); });
  if (location.hash === '#thong-ke') openAdm();
+ // ===== Cập nhật phiên bản =====
+ const vNum = v => String(v || '0').split('.').map(Number);
+ const newer = (a, b) => { const x = vNum(a), y = vNum(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+ let skipV = '';
+ function checkUpdate(manual){
+  const btn = el('vchk'); if (manual) btn.textContent = 'Đang kiểm tra…';
+  return fetch('version.json?t=' + Date.now(), {cache:'no-store'}).then(r => r.json()).then(v => {
+   if (manual) btn.textContent = 'Kiểm tra cập nhật';
+   if (v && newer(v.thiep, PHIEN_BAN) && (manual || v.thiep !== skipV)) {
+    el('updT').textContent = 'Đã có phiên bản mới ' + v.thiep;
+    el('updN').textContent = v.ghiChu || 'Bấm cập nhật để tải bản mới nhất của thiệp.';
+    el('updbar').hidden = false; el('updbar').dataset.v = v.thiep;
+   } else if (manual) {
+    el('updT').textContent = 'Thiệp đang ở bản mới nhất (' + PHIEN_BAN + ')';
+    el('updN').textContent = ''; el('updGo').hidden = true; el('updbar').hidden = false;
+    setTimeout(() => { el('updbar').hidden = true; el('updGo').hidden = false; }, 3500);
+   }
+  }).catch(() => { if (manual) btn.textContent = 'Không kiểm tra được, thử lại'; });
+ }
+ el('vchk').addEventListener('click', () => checkUpdate(true));
+ el('updGo').addEventListener('click', () => {
+  try { sessionStorage.removeItem('tkData32'); sessionStorage.removeItem('tkTT32'); } catch (e) {}
+  const u = new URL(location.href); u.searchParams.set('v', el('updbar').dataset.v || Date.now()); location.replace(u.toString());
+ });
+ el('updX').addEventListener('click', () => { skipV = el('updbar').dataset.v || ''; el('updbar').hidden = true; });
+ checkUpdate(false);
+ setInterval(() => checkUpdate(false), 5 * 60 * 1000);
+ document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(false); });
 }
 </script>
 </body>

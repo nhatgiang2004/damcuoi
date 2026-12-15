@@ -91,6 +91,14 @@ form select option{color:#1a0a10;background:#fff}
 .hb .r .bar{grid-column:1/-1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
 .hb .r .bar i{display:block;height:100%;background:#e8c36f;border-radius:999px}
 .chart.wide{margin-top:14px}
+.mrows{display:grid;gap:8px;counter-reset:mq}
+.mrow{display:grid;grid-template-columns:28px minmax(0,1fr) 44px;gap:8px;align-items:center}
+.mrow::before{counter-increment:mq;content:counter(mq);font-weight:700;color:var(--soft);text-align:center}
+.mrow input{min-height:46px!important}
+.mrow button{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:#a3324f;font-size:20px;line-height:1;cursor:pointer}
+.mrow button:hover{border-color:#c94f6d;background:#fdf0f3}
+form.evtinfo .ab.add{justify-self:start;border-color:var(--wine);color:var(--wine);background:#fff}
+.mwarn{margin:0;padding:10px 14px;border-radius:12px;background:#fdecea;color:#c0392b;font-weight:600;font-size:15px}
 .g .rel{display:inline-block;font-size:12px;font-weight:600;color:var(--wine);background:rgba(232,195,111,.25);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 .done{text-align:center;padding:10px 0}
 .done svg{width:72px;height:72px}
@@ -372,8 +380,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
    </form>
    <form class="evtinfo" id="mqhF" novalidate>
     <h3>Mối quan hệ với Gia chủ <span>· sheet Moiquanhe</span></h3>
-    <p class="hint">Mỗi dòng là một lựa chọn khách sẽ thấy trên phiếu đăng ký. Thêm, sửa hoặc xóa dòng rồi bấm Lưu. Danh sách dùng chung cho cả 3 sự kiện.</p>
-    <label>Danh sách mối quan hệ<textarea id="mqhT" rows="7" maxlength="3000" placeholder="Họ hàng nhà trai&#10;Họ hàng nhà gái&#10;Bạn bè"></textarea></label>
+    <p class="hint">Mỗi dòng là một lựa chọn khách sẽ thấy trên phiếu đăng ký. Sửa trực tiếp, bấm ✕ để xóa, bấm Thêm để thêm dòng, rồi bấm Lưu. Danh sách dùng chung cho cả 3 sự kiện.</p>
+    <p class="mwarn" id="mWarn" hidden>Apps Script chưa cập nhật lên bản 3.10 nên chưa đọc và lưu được danh sách này. Vui lòng triển khai Code.gs 3.10 (Phiên bản mới).</p>
+    <div class="mrows" id="mRows" aria-label="Danh sách mối quan hệ"></div>
+    <button class="ab add" id="mAdd" type="button">+ Thêm mối quan hệ</button>
     <p class="imsg" id="mMsg" role="status"></p>
     <button class="ab solid" id="mSave" type="submit">Lưu danh sách</button>
    </form>
@@ -394,8 +404,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.13'; // phiên bản thiệp
- const MAY_CHU = '3.5';   // phiên bản Apps Script cần có
+ const PHIEN_BAN = '3.14'; // phiên bản thiệp
+ const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwXbgdPVCWEkPA75VocAtHVcPkxpw0rfvtzweuBORUr2hXaOrkKokNucKVrMayTDwPK/exec';
  const el = id => document.getElementById(id);
@@ -450,7 +460,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (j && j.ok && Array.isArray(j.moiQuanHe)) fillMQH(j.moiQuanHe);
   const sv = j && j.phienBan;
   const lech = !sv || newer(MAY_CHU, sv);
-  SRV_OK = !lech;
+  SRV_OK = !!sv && !newer('3.5', sv); // ghi đúng sự kiện từ máy chủ 3.5
   ver.textContent = 'Phiên bản ' + PHIEN_BAN + (lech ? ' · cần cập nhật Apps Script' : '');
   ver.title = 'Máy chủ Apps Script ' + (sv || 'bản cũ') + (lech ? ', cần từ ' + MAY_CHU : '');
   ver.classList.toggle('bad', lech);
@@ -552,7 +562,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (!j || !j.ok) return false;
   if (j.suKien !== sk) { if (sk === admSK) oldServer(); return true; }
   STATS[sk] = j;
-  if (Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); if (document.activeElement !== el('mqhT')) el('mqhT').value = j.moiQuanHe.join('\n'); }
+  el('mWarn').hidden = Array.isArray(j.moiQuanHe);
+  if (Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); if (!el('mRows').contains(document.activeElement)) setRows(j.moiQuanHe); }
   if (j.thongTin && j.thongTin[admSK]) { const first = !TT[admSK]; TT = j.thongTin; if (first || el('infoF').contains(document.activeElement) === false) fillInfo(); }
   saveCache();
   if (sk === admSK) { render(j); el('upd').textContent = stamp(); } else charts();
@@ -661,16 +672,26 @@ form.login .pwbox input{margin:0;padding-right:54px}
     else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
    }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu thông tin'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
+ function mRow(v){
+  const d = document.createElement('div'); d.className = 'mrow';
+  const i = document.createElement('input'); i.maxLength = 80; i.value = v || ''; i.placeholder = 'Ví dụ: Bạn bè'; i.setAttribute('aria-label', 'Mối quan hệ');
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Xóa dòng này');
+  x.addEventListener('click', () => { d.remove(); });
+  d.append(i, x); return d;
+ }
+ function setRows(ds){ const box = el('mRows'); box.textContent = ''; (ds.length ? ds : ['']).forEach(v => box.appendChild(mRow(v))); }
+ const rowsVal = () => [...el('mRows').querySelectorAll('input')].map(i => i.value.trim()).filter(Boolean);
+ el('mAdd').addEventListener('click', () => { const d = mRow(''); el('mRows').appendChild(d); d.querySelector('input').focus(); });
  el('mqhF').addEventListener('submit', e => {
   e.preventDefault();
   const m = el('mMsg'), btn = el('mSave');
-  const ds = el('mqhT').value.split('\n').map(x => x.trim()).filter(Boolean);
+  const ds = rowsVal();
   if (!ds.length) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập ít nhất một mối quan hệ.'; return; }
   btn.disabled = true; btn.textContent = 'Đang lưu…';
   fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuMoiQuanHe', matKhau:key, ds})})
    .then(r => r.json()).then(j => {
     btn.disabled = false; btn.textContent = 'Lưu danh sách';
-    if (j && j.ok && Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); el('mqhT').value = j.moiQuanHe.join('\n'); m.className = 'imsg ok'; m.textContent = 'Đã lưu vào sheet Moiquanhe. Phiếu đăng ký đã dùng danh sách mới.'; }
+    if (j && j.ok && Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); setRows(j.moiQuanHe); el('mWarn').hidden = true; m.className = 'imsg ok'; m.textContent = 'Đã lưu vào sheet Moiquanhe. Phiếu đăng ký đã dùng danh sách mới.'; }
     else if (j && j.ok) { m.className = 'imsg bad'; m.textContent = 'Apps Script chưa có tính năng này. Vui lòng cập nhật Code.gs bản 3.10.'; }
     else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
    }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu danh sách'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });

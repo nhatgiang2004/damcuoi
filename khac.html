@@ -473,29 +473,45 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).'}) : j;
  function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
  function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
- function load(){
-  el('upd').textContent = 'Đang tải…';
-  call(key).then(j => {
-   if (!j || !j.ok) { key = ''; try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(j && j.error); return; }
-   if (j.suKien !== admSK) {
-    el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
-    rows = []; draw(); ['sKhach','sCo','sKo'].forEach(i => el(i).textContent = '–');
-    el('glist').innerHTML = '<div class="empty" style="color:#c0392b;font-weight:600">Máy chủ Apps Script chưa tách riêng 2 ngày nên chưa hiện số liệu, để tránh lẫn dữ liệu. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).</div>';
-    el('upd').textContent = ''; return;
-   }
-   el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
-   el('sKhach').textContent = j.tongKhach; el('sCo').textContent = j.soPhanHoiCo; el('sKo').textContent = j.soVang;
-   const t = j.tongPhanHoi || 1;
-   el('bY').style.width = (j.soPhanHoiCo / t * 100) + '%'; el('bN').style.width = (j.soVang / t * 100) + '%';
-   el('lgY').textContent = j.soPhanHoiCo + ' tham dự'; el('lgN').textContent = j.soVang + ' không đến · tổng ' + j.tongPhanHoi + ' phản hồi';
-   rows = (j.ds || []).map(r => Object.assign({}, r, {sdt: sdtFix(r.sdt)})); draw(); STATS[admSK] = j; charts(); loadOther();
-   if (j.thongTin) { TT = j.thongTin; tabs(); fillInfo(); }
-   el('upd').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
-  }).catch(() => { el('upd').textContent = ''; if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
+ const oth = sk => sk === '2812' ? '2412' : '2812';
+ const stamp = () => 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
+ // Lưu tạm số liệu trong phiên để mở lại là hiện ngay
+ try { STATS = JSON.parse(sessionStorage.getItem('tkData') || '{}'); TT = JSON.parse(sessionStorage.getItem('tkTT') || '{}'); } catch (e) {}
+ const saveCache = () => { try { sessionStorage.setItem('tkData', JSON.stringify(STATS)); sessionStorage.setItem('tkTT', JSON.stringify(TT)); } catch (e) {} };
+ function render(j){
+  el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
+  el('sKhach').textContent = j.tongKhach; el('sCo').textContent = j.soPhanHoiCo; el('sKo').textContent = j.soVang;
+  const t = j.tongPhanHoi || 1;
+  el('bY').style.width = (j.soPhanHoiCo / t * 100) + '%'; el('bN').style.width = (j.soVang / t * 100) + '%';
+  el('lgY').textContent = j.soPhanHoiCo + ' tham dự'; el('lgN').textContent = j.soVang + ' không đến · tổng ' + j.tongPhanHoi + ' phản hồi';
+  rows = (j.ds || []).map(r => Object.assign({}, r, {sdt: sdtFix(r.sdt)})); draw(); charts(); tabs();
  }
- function loadOther(){
-  const o = admSK === '2812' ? '2412' : '2812';
-  callSK(key, o).then(j => { if (j && j.ok && j.suKien === o) { STATS[o] = j; charts(); } }).catch(() => {});
+ function oldServer(){
+  el('login').hidden = true; el('dash').hidden = false; el('admActs').hidden = false;
+  rows = []; draw(); ['sKhach','sCo','sKo'].forEach(i => el(i).textContent = '–');
+  el('glist').innerHTML = '<div class="empty" style="color:#c0392b;font-weight:600">Máy chủ Apps Script chưa tách riêng 2 ngày nên chưa hiện số liệu, để tránh lẫn dữ liệu. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).</div>';
+  el('upd').textContent = '';
+ }
+ // Nhận kết quả của một sự kiện: lưu lại, vẽ nếu đang xem sự kiện đó
+ function take(sk, j){
+  if (!j || !j.ok) return false;
+  if (j.suKien !== sk) { if (sk === admSK) oldServer(); return true; }
+  STATS[sk] = j;
+  if (j.thongTin && j.thongTin[admSK]) { const first = !TT[admSK]; TT = j.thongTin; if (first || el('infoF').contains(document.activeElement) === false) fillInfo(); }
+  saveCache();
+  if (sk === admSK) { render(j); el('upd').textContent = stamp(); } else charts();
+  return true;
+ }
+ function load(){
+  if (STATS[admSK]) { render(STATS[admSK]); el('upd').textContent = 'Đang cập nhật số liệu mới…'; fillInfo(); }
+  else el('upd').textContent = 'Đang tải…';
+  const cur = admSK;
+  // Gọi song song cả hai sự kiện
+  callSK(key, cur).then(j => {
+   if (j && !j.ok) { key = ''; STATS = {}; try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tkData'); } catch (e) {} showLogin(j.error); return; }
+   take(cur, j);
+  }).catch(() => { if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
+  callSK(key, oth(cur)).then(j => take(oth(cur), j)).catch(() => {});
  }
  function charts(){
   // theo ngày gửi
@@ -527,9 +543,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('login').addEventListener('submit', e => {
   e.preventDefault(); const p = pw.value; if (!p) { lerr.textContent = 'Vui lòng nhập mật khẩu.'; return; }
   lgo.disabled = true; lgo.textContent = 'Đang kiểm tra…';
-  call(p).then(j => {
+  const cur = admSK;
+  callSK(p, cur).then(j => {
    lgo.disabled = false; lgo.textContent = 'Xem thống kê';
-   if (j && j.ok) { key = p; try { sessionStorage.setItem('tk', p); } catch (e) {} load(); } else { lerr.textContent = (j && j.error) || 'Mật khẩu không đúng.'; pw.select(); }
+   if (j && j.ok) { key = p; try { sessionStorage.setItem('tk', p); } catch (e) {} take(cur, j); callSK(p, oth(cur)).then(o => take(oth(cur), o)).catch(() => {}); }
+   else { lerr.textContent = (j && j.error) || 'Mật khẩu không đúng.'; pw.select(); }
   }).catch(() => { lgo.disabled = false; lgo.textContent = 'Xem thống kê'; lerr.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
  el('admOpen').addEventListener('click', openAdm);
@@ -541,7 +559,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('admX').addEventListener('click', closeAdm);
  el('lback').addEventListener('click', closeAdm);
  el('admRef').addEventListener('click', load);
- el('admOut').addEventListener('click', () => { key = ''; rows = []; try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(); });
+ el('admOut').addEventListener('click', () => { key = ''; rows = []; STATS = {}; TT = {}; try { sessionStorage.removeItem('tkData'); sessionStorage.removeItem('tkTT'); } catch (e) {} try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(); });
  el('q').addEventListener('input', draw);
  const ddmm = i => { const p = parts(i); return pad(p.d) + '/' + pad(p.m); };
  function tabs(){
@@ -560,7 +578,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  }
  el('evt').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b || b.dataset.sk === admSK) return;
-  admSK = b.dataset.sk; rows = []; draw(); tabs(); fillInfo(); load();
+  admSK = b.dataset.sk; tabs(); fillInfo(); if (STATS[admSK]) { render(STATS[admSK]); el('upd').textContent = 'Đang cập nhật…'; } else { rows = []; draw(); charts(); } load();
  });
  el('infoF').addEventListener('submit', e => {
   e.preventDefault();

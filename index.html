@@ -93,6 +93,15 @@ textarea{resize:vertical;min-height:90px}
 .thanks{text-align:center;font-family:"Dancing Script",cursive;font-size:clamp(28px,5vw,40px);color:var(--wine);margin:28px 0 0}
 footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 32px}
 @media(prefers-reduced-motion:no-preference){.heart{animation:beat 1.6s ease-in-out infinite;transform-origin:center;transform-box:fill-box}@keyframes beat{0%,100%{transform:scale(1)}50%{transform:scale(1.15)}}}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px;background:rgba(30,6,14,.6)}
+.modal[hidden]{display:none}
+.mbox{background:var(--card);color:var(--ink);border-radius:24px;max-width:400px;width:100%;padding:30px 24px 24px;text-align:center;box-shadow:0 30px 80px -20px rgba(0,0,0,.6)}
+.mbox svg{width:76px;height:76px}
+.mbox h3{font-family:"Playfair Display",Georgia,serif;font-size:26px;line-height:1.15;margin:12px 0 8px;color:var(--wine)}
+.mbox p{margin:0 0 22px;color:var(--soft)}
+.mbox button{font:inherit;font-weight:700;min-height:48px;padding:10px 30px;border-radius:999px;border:0;background:var(--wineBg);color:#fff;cursor:pointer}
+.mbox button:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media(prefers-reduced-motion:no-preference){.mbox{animation:pop .25s ease-out}@keyframes pop{from{transform:scale(.9);opacity:0}}}
 </style>
 </head>
 <body>
@@ -184,6 +193,15 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 32px}
 </main>
 <footer>Minh Nhật ♥ Quỳnh Anh · 28.12.2026</footer>
 
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mT" hidden>
+ <div class="mbox">
+  <svg id="mOk" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#e8c36f"/><path d="M19 33l9 9 17-19" stroke="#4a1020" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg id="mErr" viewBox="0 0 64 64" aria-hidden="true" hidden><circle cx="32" cy="32" r="30" fill="#c94f6d"/><path d="M32 17v20M32 45v2" stroke="#fff" stroke-width="5" stroke-linecap="round"/></svg>
+  <h3 id="mT"></h3>
+  <p id="mP"></p>
+  <button id="mBtn" type="button">Đóng</button>
+ </div>
+</div>
 <script>
 {
  const t = Date.UTC(2026, 11, 28, 3, 30, 0); // 10h30 giờ Việt Nam (UTC+7)
@@ -219,6 +237,17 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 32px}
   }
   return '';
  }
+ const modal = el('modal');
+ function show(good, t, p){
+  el('mOk').hidden = !good; el('mErr').hidden = good;
+  el('mT').textContent = t; el('mP').textContent = p;
+  el('mBtn').textContent = good ? 'Đóng' : 'Thử lại';
+  modal.hidden = false; el('mBtn').focus();
+ }
+ const close = () => { modal.hidden = true; };
+ el('mBtn').addEventListener('click', close);
+ modal.addEventListener('click', e => { if (e.target === modal) close(); });
+ document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
  f.addEventListener('input', upd); f.addEventListener('change', upd);
  f.addEventListener('submit', e => {
   e.preventDefault();
@@ -231,11 +260,14 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 32px}
   go.disabled = true; go.firstChild.textContent = 'Đang gửi… ';
   const reset = () => { go.disabled = false; go.firstChild.textContent = 'Gửi xác nhận '; };
   const ok = () => {
-   reset(); f.hidden = true; el('done').hidden = false;
-   el('doneT').textContent = isNo() ? 'Cảm ơn lời chúc của Quý khách!' : 'Hẹn gặp Quý khách trong ngày vui!';
-   el('doneP').textContent = isNo() ? 'Gia đình rất tiếc vì Quý khách không thể đến và trân trọng tấm lòng của Quý khách.' : 'Gia đình đã nhận được xác nhận cho ' + data.soKhach + ' khách. Xin cảm ơn!';
+   reset(); f.reset(); upd(); f.hidden = true; el('done').hidden = false;
+   const t = isNoSent ? 'Cảm ơn lời chúc của Quý khách!' : 'Gửi xác nhận thành công!';
+   const p = isNoSent ? 'Gia đình đã nhận được phản hồi và trân trọng tấm lòng của Quý khách.' : 'Gia đình đã ghi nhận ' + data.soKhach + ' khách. Hẹn gặp Quý khách ngày 28/12!';
+   el('doneT').textContent = t; el('doneP').textContent = p;
+   show(true, t, p);
   };
-  const fail = () => { reset(); err.textContent = 'Không gửi được, Quý khách vui lòng kiểm tra mạng và thử lại.'; };
+  const fail = () => { reset(); show(false, 'Chưa gửi được', 'Xác nhận của Quý khách chưa được ghi nhận. Quý khách vui lòng kiểm tra kết nối mạng và bấm "Gửi xác nhận" lại.'); };
+  const isNoSent = isNo();
   fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data)})
    .then(r => r.json()).then(j => j && j.ok ? ok() : fail())
    .catch(fail);

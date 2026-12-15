@@ -1,5 +1,5 @@
 {
- "thiep": "3.5",
+ "thiep": "3.6",
  "mayChu": "3.4",
- "ghiChu": "Dòng phiên bản ghi rõ thiệp và máy chủ đã tương thích."
+ "ghiChu": "Gộp thông báo phiên bản thành một số duy nhất."
 }

@@ -305,7 +305,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 <p class="thanks">Xin chân thành cảm ơn!</p>
 </main>
 <footer>Minh Nhật ♥ Quỳnh Anh · <span id="fdate">28.12.2026</span><br>
-<button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản thiệp 3.3</span><button class="vchk" id="vchk" type="button">Kiểm tra cập nhật</button></footer>
+<button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản 3.6</span><button class="vchk" id="vchk" type="button">Kiểm tra cập nhật</button></footer>
 <div class="updbar" id="updbar" role="status" hidden><p><b id="updT">Đã có phiên bản mới</b><small id="updN"></small></p><button type="button" id="updGo">Cập nhật ngay</button><button type="button" class="x" id="updX">Để sau</button></div>
 
 <div class="adm" id="adm" role="dialog" aria-modal="true" aria-labelledby="admT" hidden>
@@ -375,7 +375,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.5'; // phiên bản thiệp
+ const PHIEN_BAN = '3.6'; // phiên bản thiệp
  const MAY_CHU = '3.2';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzEyT7uN5MAnG9lvXX1-DTeolMFCBTUrRJM9jyU3GqYomAoePPNiST5AYXB3v04iFG3/exec';
@@ -421,11 +421,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
  fetch(SCRIPT_URL + '?suKien=' + SU_KIEN).then(r => r.json()).then(j => {
   if (j && j.ok && j.info && j.info.ngay) applyInfo(j.info);
   const sv = j && j.phienBan;
-  ver.textContent = 'Phiên bản thiệp ' + PHIEN_BAN + ' · Máy chủ ' + (sv || 'bản cũ, cần cập nhật Apps Script');
-  ver.classList.toggle('bad', !sv || newer(MAY_CHU, sv));
-  if (sv && newer(MAY_CHU, sv)) ver.textContent += ' (cần cập nhật Apps Script lên ' + MAY_CHU + ')';
-  else if (sv) ver.textContent += ' ✓ tương thích';
- }).catch(() => { ver.textContent = 'Phiên bản thiệp ' + PHIEN_BAN + ' · Không kết nối được máy chủ'; ver.classList.add('bad'); });
+  const lech = !sv || newer(MAY_CHU, sv);
+  ver.textContent = 'Phiên bản ' + PHIEN_BAN + (lech ? ' · cần cập nhật Apps Script' : '');
+  ver.title = 'Máy chủ Apps Script ' + (sv || 'bản cũ') + (lech ? ', cần từ ' + MAY_CHU : '');
+  ver.classList.toggle('bad', lech);
+ }).catch(() => { ver.textContent = 'Phiên bản ' + PHIEN_BAN + ' · không kết nối được máy chủ'; ver.classList.add('bad'); });
 
  const f = el('f'), err = el('err'), khac = el('khac'), numBox = el('numBox'), go = el('go');
  const val = name => (document.querySelector('input[name='+name+']:checked')||{}).value || '';
@@ -636,7 +636,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
     el('updN').textContent = v.ghiChu || 'Bấm cập nhật để tải bản mới nhất của thiệp.';
     el('updbar').hidden = false; el('updbar').dataset.v = v.thiep;
    } else if (manual) {
-    el('updT').textContent = 'Thiệp đang ở bản mới nhất (' + PHIEN_BAN + ')';
+    el('updT').textContent = 'Đang dùng bản mới nhất (' + PHIEN_BAN + ')';
     el('updN').textContent = ''; el('updGo').hidden = true; el('updbar').hidden = false;
     setTimeout(() => { el('updbar').hidden = true; el('updGo').hidden = false; }, 3500);
    }

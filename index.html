@@ -181,7 +181,15 @@ form.login .pwbox input{margin:0;padding-right:54px}
 .eye:focus-visible{outline:2px solid var(--wine)}
 .ver{display:block;margin-top:12px;font-size:13px;color:var(--soft);opacity:.85}
 .ver.bad{color:#c0392b;opacity:1;font-weight:600}
-.charts{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:20px}
+.charts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:14px;margin-top:20px}
+@media(max-width:760px){.charts{grid-template-columns:minmax(0,1fr)}}
+.donut{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+.donut svg{width:150px;height:150px;flex:none}
+.dleg{list-style:none;margin:0;padding:0;display:grid;gap:10px;flex:1 1 150px}
+.dleg li{display:grid;grid-template-columns:14px minmax(0,1fr);gap:4px 10px;align-items:center}
+.dleg i{width:14px;height:14px;border-radius:4px;display:block}
+.dleg b{font-size:22px;font-family:"Playfair Display",Georgia,serif;color:var(--wine);line-height:1.1}
+.dleg span{grid-column:2;font-size:14px;color:var(--soft)}
 @media(max-width:720px){.charts{grid-template-columns:minmax(0,1fr)}}
 .chart{background:var(--card);border-radius:20px;padding:18px 18px 14px;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
 .chart h4{font-family:"Playfair Display",Georgia,serif;font-size:20px;color:var(--wine);margin:0}
@@ -326,6 +334,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
    <div class="split" aria-hidden="true"><i class="y" id="bY"></i><i class="n" id="bN"></i></div>
    <div class="legend"><span id="lgY"></span><span id="lgN"></span></div>
    <div class="charts">
+    <section class="chart"><h4>Tham dự và không tham dự</h4><p class="sub">Theo số phản hồi của khách</p>
+     <div class="donut"><svg viewBox="0 0 120 120" id="dnSvg" role="img" aria-label="Biểu đồ tham dự và không tham dự"></svg>
+      <ul class="dleg" id="dnLeg"></ul></div></section>
     <section class="chart"><h4>Khách đăng ký theo ngày gửi</h4><p class="sub">Số khách sẽ đến trong các phản hồi gửi mỗi ngày (cột đậm là hôm nay)</p><div class="cols" id="cDay"></div></section>
    </div>
    <div class="tools">
@@ -364,7 +375,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.3'; // phiên bản thiệp
+ const PHIEN_BAN = '3.4'; // phiên bản thiệp
  const MAY_CHU = '3.2';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxtx5uNLTA9xxgQWzSQREuzsRBrRJeQytpR_hKv_UZVbg-3ZTWs5tW0sMn1yGuO7APj/exec';
@@ -522,7 +533,20 @@ form.login .pwbox input{margin:0;padding-right:54px}
   }).catch(() => { if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
   callSK(key, oth(cur)).then(j => take(oth(cur), j)).catch(() => {});
  }
+ function donut(){
+  const st = STATS[admSK] || {soPhanHoiCo:0, soVang:0, tongKhach:0, tongPhanHoi:0};
+  const co = st.soPhanHoiCo, ko = st.soVang, tot = co + ko, C = 2 * Math.PI * 48;
+  const pc = tot ? Math.round(co / tot * 100) : 0, f = tot ? co / tot : 0;
+  el('dnSvg').innerHTML = '<circle cx="60" cy="60" r="48" fill="none" stroke="' + (tot ? '#c94f6d' : 'var(--line)') + '" stroke-width="18"/>' +
+   (tot ? '<circle cx="60" cy="60" r="48" fill="none" stroke="#e8c36f" stroke-width="18" stroke-dasharray="' + (f * C) + ' ' + C + '" transform="rotate(-90 60 60)"/>' : '') +
+   '<text x="60" y="58" text-anchor="middle" font-size="24" font-weight="700" fill="currentColor" font-family="Playfair Display,Georgia,serif">' + pc + '%</text>' +
+   '<text x="60" y="76" text-anchor="middle" font-size="10" fill="currentColor" opacity=".7">tham dự</text>';
+  el('dnSvg').style.color = 'var(--wine)';
+  el('dnLeg').innerHTML = '<li><i style="background:#e8c36f"></i><b>' + co + '</b><span>phản hồi tham dự · ' + st.tongKhach + ' khách</span></li>' +
+   '<li><i style="background:#c94f6d"></i><b>' + ko + '</b><span>phản hồi không tham dự</span></li>';
+ }
  function charts(){
+  donut();
   // theo ngày gửi
   const by = {};
   for (const r of rows) { const d = String(r.thoiGian).slice(0, 5); if (!/^\d\d\/\d\d$/.test(d)) continue; by[d] = by[d] || {k:0, n:0}; by[d].n++; if (r.thamDu) by[d].k += r.soKhach; }

@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Tiệc chiều 26/12 (Thứ 7) Khách Sạn</title>
-<meta name="description" content="Trân trọng kính mời Quý khách đến chung vui cùng Minh Nhật & Quỳnh Anh, 16h30 Thứ Năm 24/12/2026.">
+<title>Tiệc Ăn chiều 26.12</title>
+<meta name="description" content="Trân trọng kính mời Quý khách đến chung vui cùng Minh Nhật & Quỳnh Anh.">
 <meta property="og:title" content="Thiệp mời · Minh Nhật & Quỳnh Anh">
-<meta property="og:description" content="Mời Quý khách đăng ký tham dự buổi chiều 16h30 · Thứ Năm 24.12.2026">
+<meta property="og:description" content="Mời Quý khách đăng ký tham dự">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@600;700&family=Playfair+Display:wght@500;700&family=Be+Vietnam+Pro:wght@400;500;600&display=swap&subset=vietnamese" rel="stylesheet">
@@ -232,7 +232,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  <g transform="translate(110 170)"><circle r="20" fill="#f3c7cd"/><circle r="12" fill="#e7a0ae"/><circle r="6" fill="#c94f6d"/></g>
  <g fill="#3f7a5a"><path d="M160 100 q20 -30 45 -20 q-15 25 -45 20z"/><path d="M60 230 q-30 -10 -35 -40 q30 5 35 40z"/></g>
 </svg>
-<p class="k">Trân trọng kính mời Quý khách đến dự <span id="kTen">Buổi tiệc chiều</span> của</p>
+<p class="k">Trân trọng kính mời Quý khách đến dự <span id="kTen">Tiệc mừng cưới</span> của</p>
 <h1 class="names">Minh Nhật<span>&amp;</span>Quỳnh Anh</h1>
 <svg class="rings" viewBox="0 0 150 80" aria-hidden="true">
  <circle cx="58" cy="46" r="26" fill="none" stroke="#e8c36f" stroke-width="6"/>
@@ -240,7 +240,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  <path d="M58 20 a26 26 0 0 1 22 12" stroke="#fff6dc" stroke-width="2" fill="none"/>
  <path class="heart" d="M75 14 c-4-7-14-5-14 2 c0 6 8 10 14 15 c6-5 14-9 14-15 c0-7-10-9-14-2z" fill="#e7718b"/>
 </svg>
-<p class="date" id="hdate">16h30 · Thứ Năm · <b>24.12.2026</b></p>
+<p class="date" id="hdate">Thứ Bảy · <b>26.12.2026</b></p>
 </header>
 
 <main>
@@ -304,7 +304,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 
 <p class="thanks">Xin chân thành cảm ơn!</p>
 </main>
-<footer>Minh Nhật ♥ Quỳnh Anh · <span id="fdate">24.12.2026</span><br>
+<footer>Minh Nhật ♥ Quỳnh Anh · <span id="fdate">26.12.2026</span><br>
 <button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản 3.6</span><button class="vchk" id="vchk" type="button">Kiểm tra cập nhật</button></footer>
 <div class="updbar" id="updbar" role="status" hidden><p><b id="updT">Đã có phiên bản mới</b><small id="updN"></small></p><button type="button" id="updGo">Cập nhật ngay</button><button type="button" class="x" id="updX">Để sau</button></div>
 
@@ -325,7 +325,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    <br><button class="back" id="lback" type="button">Quay lại thiệp</button>
   </form>
   <div id="dash" hidden>
-   <div class="evt" id="evt" role="tablist"><button type="button" role="tab" data-sk="2812" aria-selected="true">Tiệc ngày 26.12</button><button type="button" role="tab" data-sk="c2412" aria-selected="false">Tiệc ngày 24.12</button></div>
+   <div class="evt" id="evt" role="tablist"><button type="button" role="tab" data-sk="2812" aria-selected="true">Lễ Thành Hôn 28.12</button><button type="button" role="tab" data-sk="2412" aria-selected="false">Tiệc ngày 26.12</button><button type="button" role="tab" data-sk="c2412" aria-selected="false">Tiệc ngày 24.12</button></div>
    <div class="tiles">
     <div class="tile main"><b id="sKhach">0</b><span>khách sẽ đến dự <em id="sTen"></em></span></div>
     <div class="tile"><b id="sCo">0</b><span>phản hồi tham dự</span></div>
@@ -373,16 +373,16 @@ form.login .pwbox input{margin:0;padding-right:54px}
 </div>
 <script>
 {
- // Sự kiện của trang này ('2812' = trang chính, 'c2412' = chiều 24/12)
- const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.11'; // phiên bản thiệp
- const MAY_CHU = '3.5';   // phiên bản Apps Script cần có
+ // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
+ const SU_KIEN = '2412';
+ const PHIEN_BAN = '3.12'; // phiên bản thiệp
+ const MAY_CHU = '3.8';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyw_DFKe_GCtw2Thz5iML8Z6yUOOoRsu_OP0iCjlUIxO9Zy-JbSl65-J6wbxwOPiYKH/exec';
  const el = id => document.getElementById(id);
  const pad = n => String(n).padStart(2, '0');
  const THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
- let INFO = {tenBuoi:'Buổi tiệc chiều', ngay:'2026-12-24', gio:'16:30', diaDiem:'', diaChi:''};
+ let INFO = {tenBuoi:'Tiệc mừng cưới', ngay:'2026-12-26', gio:'17:00', diaDiem:'', diaChi:''};
  let t = 0, SRV_OK = null; // SRV_OK: máy chủ đủ mới cho trang này chưa
  function parts(info){
   const [y, m, d] = info.ngay.split('-').map(Number);
@@ -496,8 +496,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + MAY_CHU + ' (Phiên bản mới).'}) : j;
  function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
  function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
- const EVTS = ['2812', 'c2412'];
- const TRANG = {'2812': 'trang chính', 'c2412': 'trang chieu.html'};
+ const EVTS = ['2812', '2412', 'c2412'];
+ const TRANG = {'2812': 'trang chính', '2412': 'trang khac.html', 'c2412': 'trang chieu.html'};
  const others = sk => EVTS.filter(x => x !== sk);
  const stamp = () => 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
  // Lưu tạm số liệu trong phiên để mở lại là hiện ngay

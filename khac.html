@@ -215,6 +215,13 @@ form.login .pwbox input{margin:0;padding-right:54px}
 .updbar button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 18px;border-radius:999px;border:0;background:#e8c36f;color:#4a1020;cursor:pointer}
 .updbar button.x{background:none;color:#f1c9c4;font-weight:600;padding:8px 10px}
 .vchk{font:inherit;font-size:13px;background:none;border:0;color:var(--soft);text-decoration:underline;cursor:pointer;min-height:44px;padding:0 8px}
+.tile.chieu{margin-top:14px;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.tile.chieu[hidden]{display:none}
+.tile.chieu b{font-size:32px}
+.tile.chieu em{font-style:normal}
+.chieuTag{grid-column:1/-1;font-size:13px;font-weight:600;justify-self:start;padding:3px 10px;border-radius:999px;margin-top:2px}
+.chieuTag.y{background:rgba(63,122,90,.14);color:#2e6b4a}
+.chieuTag.n{background:rgba(201,79,109,.12);color:#a3324f}
 </style>
 </head>
 <body>
@@ -290,6 +297,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
    </div>
    <input id="khac" inputmode="numeric" placeholder="Nhập số người" hidden>
   </fieldset>
+  <fieldset class="att" id="chieuBox">
+   <legend>Quý khách có tham dự buổi chiều 16h30 (Thứ Năm, ngày 24/12) được không?</legend>
+   <label class="opt"><input type="radio" name="chieu" value="Có"><span><b>Có, tôi tham dự được</b><small>Buổi chiều 16h30, Thứ Năm 24/12</small></span></label>
+   <label class="opt"><input type="radio" name="chieu" value="Không"><span><b>Không tham dự được</b><small>Tôi chỉ dự được ngày chính</small></span></label>
+  </fieldset>
   <label class="fld"><span>Lời chúc gửi cô dâu chú rể <small>(không bắt buộc)</small></span><textarea id="chuc" rows="3" maxlength="500" placeholder="Chúc hai bạn trăm năm hạnh phúc!"></textarea></label>
   <p class="err" id="err" role="alert"></p>
   <button class="cta" id="go" type="submit">Gửi đăng ký <span aria-hidden="true">→</span></button>
@@ -331,6 +343,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
     <div class="tile"><b id="sCo">0</b><span>phản hồi tham dự</span></div>
     <div class="tile"><b id="sKo">0</b><span>không tham dự</span></div>
    </div>
+   <div class="tile chieu" id="chieuTile" hidden><b id="sChieu">0</b><span>phản hồi dự được buổi chiều 16h30 · Thứ Năm 24/12 <em id="sChieuK"></em></span></div>
    <div class="split" aria-hidden="true"><i class="y" id="bY"></i><i class="n" id="bN"></i></div>
    <div class="legend"><span id="lgY"></span><span id="lgN"></span></div>
    <div class="charts">
@@ -375,8 +388,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.6'; // phiên bản thiệp
- const MAY_CHU = '3.2';   // phiên bản Apps Script cần có
+ const PHIEN_BAN = '3.7';
+ const HOI_CHIEU = SU_KIEN === '2812'; // câu hỏi dự buổi chiều 16h30 Thứ Năm 24/12 // phiên bản thiệp
+ const MAY_CHU = '3.3';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzEyT7uN5MAnG9lvXX1-DTeolMFCBTUrRJM9jyU3GqYomAoePPNiST5AYXB3v04iFG3/exec';
  const el = id => document.getElementById(id);
@@ -439,6 +453,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (!el('ten').value.trim()) return 'Quý khách vui lòng nhập họ và tên.';
   if (el('sdt').value.replace(/\D/g,'').length < 9) return 'Quý khách vui lòng nhập số điện thoại.';
   if (!val('att')) return 'Quý khách vui lòng cho biết có tham dự hay không.';
+  if (HOI_CHIEU && !val('chieu')) return 'Quý khách vui lòng cho biết có dự buổi chiều 16h30 ngày 24/12 không.';
   if (!isNo()) {
    if (!val('n')) return 'Quý khách vui lòng chọn số lượng khách.';
    if (val('n')==='Khác' && !(parseInt(khac.value,10) > 0)) return 'Quý khách vui lòng nhập số người.';
@@ -456,6 +471,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('mBtn').addEventListener('click', close);
  modal.addEventListener('click', e => { if (e.target === modal) close(); });
  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+ if (!HOI_CHIEU) el('chieuBox').hidden = true;
  f.addEventListener('input', upd); f.addEventListener('change', upd);
  f.addEventListener('submit', e => {
   e.preventDefault();
@@ -463,7 +479,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const data = {
    ten: el('ten').value.trim(), sdt: el('sdt').value.trim(), thamDu: val('att'),
    soKhach: isNo() ? 0 : (val('n')==='Khác' ? parseInt(khac.value,10) : Number(val('n'))),
-   loiChuc: el('chuc').value.trim()
+   loiChuc: el('chuc').value.trim(), chieu: HOI_CHIEU ? val('chieu') : ''
   };
   go.disabled = true; go.firstChild.textContent = 'Đang gửi… ';
   const reset = () => { go.disabled = false; go.firstChild.textContent = 'Gửi đăng ký '; };
@@ -504,6 +520,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('sTen').textContent = TT[admSK] ? '· ' + TT[admSK].tenBuoi : ''; el('sKhach').textContent = j.tongKhach; el('sCo').textContent = j.soPhanHoiCo; el('sKo').textContent = j.soVang;
   const t = j.tongPhanHoi || 1;
   el('bY').style.width = (j.soPhanHoiCo / t * 100) + '%'; el('bN').style.width = (j.soVang / t * 100) + '%';
+  el('chieuTile').hidden = !(admSK === '2812' && 'chieuCo' in j);
+  if ('chieuCo' in j) { el('sChieu').textContent = j.chieuCo; el('sChieuK').textContent = '· ' + j.chieuKhong + ' không dự được'; }
   el('lgY').textContent = j.soPhanHoiCo + ' tham dự'; el('lgN').textContent = j.soVang + ' không đến · tổng ' + j.tongPhanHoi + ' phản hồi';
   rows = (j.ds || []).map(r => Object.assign({}, r, {sdt: sdtFix(r.sdt)})); draw(); charts(); tabs();
  }
@@ -563,6 +581,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const list = rows.filter(r => (fl === 'all' || (fl === 'y') === r.thamDu) && (!q || (r.ten + ' ' + r.sdt).toLowerCase().includes(q)));
   el('glist').innerHTML = list.length ? list.map(r => '<div class="g"><div><div class="nm">' + esc(r.ten) + '</div><div class="meta"><a href="tel:' + esc(r.sdt.replace(/[^\d+]/g, '')) + '">' + esc(r.sdt) + '</a> · ' + esc(r.thoiGian) + '</div></div>' +
    '<div class="cnt ' + (r.thamDu ? 'y' : 'n') + '">' + (r.thamDu ? esc(r.soKhach) + ' khách' : 'Không đến') + '</div>' +
+   (r.chieu ? '<div class="chieuTag ' + (r.chieu === 'Có' ? 'y' : 'n') + '">Chiều 24/12 (16h30): ' + (r.chieu === 'Có' ? 'dự được' : 'không dự được') + '</div>' : '') +
    (r.loiChuc ? '<div class="wish">' + esc(r.loiChuc) + '</div>' : '') + '</div>').join('')
    : '<div class="empty">' + (rows.length ? 'Không có khách phù hợp.' : 'Chưa có khách nào gửi xác nhận.') + '</div>';
  }

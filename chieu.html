@@ -325,7 +325,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    <br><button class="back" id="lback" type="button">Quay lại thiệp</button>
   </form>
   <div id="dash" hidden>
-   <div class="evt" id="evt" role="tablist"><button type="button" role="tab" data-sk="2812" aria-selected="true">Sự kiện 28/12</button><button type="button" role="tab" data-sk="2412" aria-selected="false">Sự kiện 2</button><button type="button" role="tab" data-sk="c2412" aria-selected="false">Buổi chiều 24/12</button></div>
+   <div class="evt" id="evt" role="tablist"><button type="button" role="tab" data-sk="2812" aria-selected="true">Tiệc ngày 26.12</button><button type="button" role="tab" data-sk="c2412" aria-selected="false">Tiệc ngày 24.12</button></div>
    <div class="tiles">
     <div class="tile main"><b id="sKhach">0</b><span>khách sẽ đến dự <em id="sTen"></em></span></div>
     <div class="tile"><b id="sCo">0</b><span>phản hồi tham dự</span></div>
@@ -373,9 +373,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
 </div>
 <script>
 {
- // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
+ // Sự kiện của trang này ('2812' = trang chính, 'c2412' = chiều 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.10'; // phiên bản thiệp
+ const PHIEN_BAN = '3.11'; // phiên bản thiệp
  const MAY_CHU = '3.5';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwYeMEPZ6mgOkR6ABh8TSwSRRu_AMu2SUR0Q1lutrI68yqVhl6AW7uJ95YapLST9Rd-/exec';
@@ -496,8 +496,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + MAY_CHU + ' (Phiên bản mới).'}) : j;
  function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
  function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
- const EVTS = ['2812', '2412', 'c2412'];
- const TRANG = {'2812': 'trang chính', '2412': 'trang khac.html', 'c2412': 'trang chieu.html'};
+ const EVTS = ['2812', 'c2412'];
+ const TRANG = {'2812': 'trang chính', 'c2412': 'trang chieu.html'};
  const others = sk => EVTS.filter(x => x !== sk);
  const stamp = () => 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN', {hour:'2-digit', minute:'2-digit'});
  // Lưu tạm số liệu trong phiên để mở lại là hiện ngay

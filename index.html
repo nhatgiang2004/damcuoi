@@ -173,6 +173,13 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
 .imsg{margin:0;font-size:15px;font-weight:600}
 .imsg:empty{display:none}
 .imsg.ok{color:#2e7d4f}.imsg.bad{color:#c0392b}
+.pwbox{position:relative;margin-bottom:12px}
+form.login .pwbox input{margin:0;padding-right:54px}
+.eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;display:grid;place-items:center;border:0;background:none;color:#6b1a2e;cursor:pointer;border-radius:10px}
+.eye svg{width:22px;height:22px}
+.eye:focus-visible{outline:2px solid var(--wine)}
+.ver{display:block;margin-top:12px;font-size:13px;color:var(--soft);opacity:.85}
+.ver.bad{color:#c0392b;opacity:1;font-weight:600}
 </style>
 </head>
 <body>
@@ -263,7 +270,7 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
 <p class="thanks">Xin chân thành cảm ơn!</p>
 </main>
 <footer>Minh Nhật ♥ Quỳnh Anh · <span id="fdate">28.12.2026</span><br>
-<button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button></footer>
+<button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản thiệp 3.0</span></footer>
 
 <div class="adm" id="adm" role="dialog" aria-modal="true" aria-labelledby="admT" hidden>
  <div class="adm-top">
@@ -276,7 +283,7 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#6b1a2e"/><rect x="21" y="29" width="22" height="17" rx="3" fill="#e8c36f"/><path d="M25 29v-5a7 7 0 0 1 14 0v5" stroke="#e8c36f" stroke-width="3.5" fill="none"/></svg>
    <h3>Đăng nhập</h3>
    <p>Dành cho gia đình cô dâu chú rể.</p>
-   <input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu">
+   <div class="pwbox"><input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu"><button type="button" class="eye" id="eye" aria-label="Hiện mật khẩu" aria-pressed="false"><svg id="eyeOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg id="eyeOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
    <p class="lerr" id="lerr" role="alert"></p>
    <button class="ab" id="lgo" type="submit">Xem thống kê</button>
    <br><button class="back" id="lback" type="button">Quay lại thiệp</button>
@@ -326,6 +333,7 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = '2812';
+ const PHIEN_BAN = '3.0'; // phiên bản thiệp, cần máy chủ Apps Script cùng bản
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxcjP471dgepAHf6jEy7UB-iOWsiHRLbbT0XTmha1mWD7MlNqnuge_ecQt0pE9rrO4a/exec';
  const el = id => document.getElementById(id);
@@ -366,7 +374,13 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
   el('s').textContent = pad(s%60);
  }
  applyInfo(INFO); setInterval(tick, 1000);
- fetch(SCRIPT_URL + '?suKien=' + SU_KIEN).then(r => r.json()).then(j => { if (j && j.ok && j.info && j.info.ngay) applyInfo(j.info); }).catch(() => {});
+ const ver = el('ver');
+ fetch(SCRIPT_URL + '?suKien=' + SU_KIEN).then(r => r.json()).then(j => {
+  if (j && j.ok && j.info && j.info.ngay) applyInfo(j.info);
+  const sv = j && j.phienBan;
+  ver.textContent = 'Phiên bản thiệp ' + PHIEN_BAN + ' · Máy chủ ' + (sv || 'bản cũ, cần cập nhật Apps Script');
+  ver.classList.toggle('bad', sv !== PHIEN_BAN);
+ }).catch(() => { ver.textContent = 'Phiên bản thiệp ' + PHIEN_BAN + ' · Không kết nối được máy chủ'; ver.classList.add('bad'); });
 
  const f = el('f'), err = el('err'), khac = el('khac'), numBox = el('numBox'), go = el('go');
  const val = name => (document.querySelector('input[name='+name+']:checked')||{}).value || '';
@@ -430,8 +444,9 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
  try { key = sessionStorage.getItem('tk') || ''; } catch (e) {}
  const openAdm = () => { adm.hidden = false; document.body.style.overflow = 'hidden'; if (key) load(); else showLogin(); };
  const closeAdm = () => { adm.hidden = true; document.body.style.overflow = ''; };
- function showLogin(msg){ el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.focus(); }
- function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()); }
+ function showLogin(msg){ el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.type = 'password'; el('eyeOn').style.display = ''; el('eyeOff').style.display = 'none'; pw.focus(); }
+ const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + PHIEN_BAN + ' (Phiên bản mới).'}) : j;
+ function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
  function load(){
   el('upd').textContent = 'Đang tải…';
   call(key).then(j => {
@@ -463,6 +478,11 @@ form.evtinfo .ab.solid{justify-self:start;background:var(--wineBg);border-color:
   }).catch(() => { lgo.disabled = false; lgo.textContent = 'Xem thống kê'; lerr.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
  el('admOpen').addEventListener('click', openAdm);
+ el('eye').addEventListener('click', () => {
+  const show = pw.type === 'password'; pw.type = show ? 'text' : 'password';
+  el('eye').setAttribute('aria-pressed', show); el('eye').setAttribute('aria-label', show ? 'Ẩn mật khẩu' : 'Hiện mật khẩu');
+  el('eyeOn').style.display = show ? 'none' : ''; el('eyeOff').style.display = show ? '' : 'none'; pw.focus();
+ });
  el('admX').addEventListener('click', closeAdm);
  el('lback').addEventListener('click', closeAdm);
  el('admRef').addEventListener('click', load);

@@ -1,5 +1,5 @@
 {
- "thiep": "3.9",
+ "thiep": "3.10",
  "mayChu": "3.5",
- "ghiChu": "Dữ liệu buổi 24/12 ghi vào tab \"Tiệc ngày 24.12\"."
+ "ghiChu": "Chặn ghi nhầm sự kiện khi Apps Script chưa cập nhật."
 }

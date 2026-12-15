@@ -375,7 +375,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.9'; // phiên bản thiệp
+ const PHIEN_BAN = '3.10'; // phiên bản thiệp
  const MAY_CHU = '3.5';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzEyT7uN5MAnG9lvXX1-DTeolMFCBTUrRJM9jyU3GqYomAoePPNiST5AYXB3v04iFG3/exec';
@@ -383,7 +383,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const pad = n => String(n).padStart(2, '0');
  const THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
  let INFO = {tenBuoi:'Buổi tiệc chiều', ngay:'2026-12-24', gio:'16:30', diaDiem:'', diaChi:''};
- let t = 0;
+ let t = 0, SRV_OK = null; // SRV_OK: máy chủ đủ mới cho trang này chưa
  function parts(info){
   const [y, m, d] = info.ngay.split('-').map(Number);
   const [h, mi] = (info.gio || '00:00').split(':').map(Number);
@@ -419,9 +419,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
  applyInfo(INFO); setInterval(tick, 1000);
  const ver = el('ver');
  fetch(SCRIPT_URL + '?suKien=' + SU_KIEN).then(r => r.json()).then(j => {
-  if (j && j.ok && j.info && j.info.ngay) applyInfo(j.info);
+  if (j && j.ok && j.info && j.info.ngay && (j.info.suKien || SU_KIEN) === SU_KIEN) applyInfo(j.info);
   const sv = j && j.phienBan;
   const lech = !sv || newer(MAY_CHU, sv);
+  SRV_OK = !lech;
   ver.textContent = 'Phiên bản ' + PHIEN_BAN + (lech ? ' · cần cập nhật Apps Script' : '');
   ver.title = 'Máy chủ Apps Script ' + (sv || 'bản cũ') + (lech ? ', cần từ ' + MAY_CHU : '');
   ver.classList.toggle('bad', lech);
@@ -460,6 +461,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  f.addEventListener('submit', e => {
   e.preventDefault();
   const m = check(); err.textContent = m; if (m) return;
+  if (SU_KIEN !== '2812' && SRV_OK === false) { show(false, 'Hệ thống đang cập nhật', 'Trang đăng ký đang được cập nhật, Quý khách vui lòng thử lại sau ít phút. Xin cảm ơn!'); return; }
   const data = {
    ten: el('ten').value.trim(), sdt: el('sdt').value.trim(), thamDu: val('att'),
    soKhach: isNo() ? 0 : (val('n')==='Khác' ? parseInt(khac.value,10) : Number(val('n'))),
@@ -613,6 +615,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const m = el('iMsg'), btn = el('iSave');
   const info = {tenBuoi: el('iTen').value.trim(), ngay: el('iNgay').value, gio: el('iGio').value, diaDiem: el('iDD').value.trim(), diaChi: el('iDC').value.trim()};
   if (!info.ngay) { m.className = 'imsg bad'; m.textContent = 'Vui lòng chọn ngày.'; return; }
+  if (SRV_OK === false) { m.className = 'imsg bad'; m.textContent = 'Apps Script đang chạy bản cũ, chưa lưu để tránh ghi đè nhầm sự kiện khác. Vui lòng cập nhật Apps Script lên ' + MAY_CHU + ' trước.'; return; }
   btn.disabled = true; btn.textContent = 'Đang lưu…';
   const sk = admSK;
   fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuThongTin', matKhau:key, suKien:sk, info})})

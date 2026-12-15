@@ -82,6 +82,16 @@ legend{padding:0;margin-bottom:8px}
 #go[disabled]{opacity:.6;cursor:wait}
 textarea{resize:vertical;min-height:90px}
 .fld small{font-weight:400;color:#e9bfc2}
+form select{width:100%;font:inherit;font-size:16px;min-height:50px;padding:12px 16px;border-radius:14px;border:1.5px solid rgba(232,195,111,.45);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
+form select:focus{outline:none;border-color:#e8c36f;background:rgba(255,255,255,.14)}
+form select option{color:#1a0a10;background:#fff}
+.hb{display:grid;gap:10px}
+.hb .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;font-size:14px;color:var(--ink)}
+.hb .r b{color:var(--wine)}
+.hb .r .bar{grid-column:1/-1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
+.hb .r .bar i{display:block;height:100%;background:#e8c36f;border-radius:999px}
+.chart.wide{margin-top:14px}
+.g .rel{display:inline-block;font-size:12px;font-weight:600;color:var(--wine);background:rgba(232,195,111,.25);border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle}
 .done{text-align:center;padding:10px 0}
 .done svg{width:72px;height:72px}
 .done h3{font-family:"Playfair Display",Georgia,serif;font-size:28px;color:#fff;margin:10px 0 6px}
@@ -274,6 +284,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  <form id="f" novalidate>
   <label class="fld"><span>Họ và tên</span><input id="ten" autocomplete="name" placeholder="Ví dụ: Nguyễn Văn An" required></label>
   <label class="fld"><span>Số điện thoại</span><input id="sdt" type="tel" inputmode="tel" autocomplete="tel" placeholder="Ví dụ: 0912 345 678" required></label>
+  <label class="fld" id="mqhBox" hidden><span>Mối quan hệ với Gia chủ</span><select id="mqh"><option value="">Chọn mối quan hệ</option></select></label>
   <fieldset class="att">
    <legend>Quý khách sẽ tham dự chứ?</legend>
    <label class="opt"><input type="radio" name="att" value="Có, tôi sẽ tham dự"><span><b>Có, tôi sẽ đến</b><small>Hẹn gặp hai bạn trong ngày vui</small></span></label>
@@ -339,8 +350,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
       <ul class="dleg" id="dnLeg"></ul></div></section>
     <section class="chart"><h4>Khách đăng ký theo ngày gửi</h4><p class="sub">Số khách sẽ đến trong các phản hồi gửi mỗi ngày (cột đậm là hôm nay)</p><div class="cols" id="cDay"></div></section>
    </div>
+   <section class="chart wide"><h4>Khách theo mối quan hệ</h4><p class="sub">Số khách sẽ đến theo mối quan hệ với Gia chủ</p><div class="hb" id="cMqh"></div></section>
    <div class="tools">
-    <input id="q" type="search" placeholder="Tìm theo tên hoặc số điện thoại" aria-label="Tìm khách">
+    <input id="q" type="search" placeholder="Tìm theo tên, số điện thoại, mối quan hệ" aria-label="Tìm khách">
     <div class="flt" id="flt"><button type="button" data-f="all" aria-pressed="true">Tất cả</button><button type="button" data-f="y" aria-pressed="false">Tham dự</button><button type="button" data-f="n" aria-pressed="false">Không đến</button></div>
    </div>
    <div class="glist" id="glist"></div>
@@ -357,6 +369,13 @@ form.login .pwbox input{margin:0;padding-right:54px}
     <label>Địa chỉ (mỗi dòng một ý)<textarea id="iDC" rows="3" maxlength="300" placeholder="Số nhà, đường, phường/xã, tỉnh"></textarea></label>
     <p class="imsg" id="iMsg" role="status"></p>
     <button class="ab solid" id="iSave" type="submit">Lưu thông tin</button>
+   </form>
+   <form class="evtinfo" id="mqhF" novalidate>
+    <h3>Mối quan hệ với Gia chủ <span>· sheet Moiquanhe</span></h3>
+    <p class="hint">Mỗi dòng là một lựa chọn khách sẽ thấy trên phiếu đăng ký. Thêm, sửa hoặc xóa dòng rồi bấm Lưu. Danh sách dùng chung cho cả 3 sự kiện.</p>
+    <label>Danh sách mối quan hệ<textarea id="mqhT" rows="7" maxlength="3000" placeholder="Họ hàng nhà trai&#10;Họ hàng nhà gái&#10;Bạn bè"></textarea></label>
+    <p class="imsg" id="mMsg" role="status"></p>
+    <button class="ab solid" id="mSave" type="submit">Lưu danh sách</button>
    </form>
   </div>
  </div>
@@ -375,7 +394,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.12'; // phiên bản thiệp
+ const PHIEN_BAN = '3.13'; // phiên bản thiệp
  const MAY_CHU = '3.5';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwXbgdPVCWEkPA75VocAtHVcPkxpw0rfvtzweuBORUr2hXaOrkKokNucKVrMayTDwPK/exec';
@@ -417,9 +436,18 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('s').textContent = pad(s%60);
  }
  applyInfo(INFO); setInterval(tick, 1000);
+ // Danh sách mối quan hệ lấy từ sheet Moiquanhe; chỉ hiện khi máy chủ hỗ trợ
+ function fillMQH(ds){
+  const sel = el('mqh'), cur = sel.value;
+  while (sel.options.length > 1) sel.remove(1);
+  ds.forEach(x => sel.add(new Option(x, x)));
+  sel.value = ds.indexOf(cur) >= 0 ? cur : '';
+  el('mqhBox').hidden = !ds.length;
+ }
  const ver = el('ver');
  fetch(SCRIPT_URL + '?suKien=' + SU_KIEN).then(r => r.json()).then(j => {
   if (j && j.ok && j.info && j.info.ngay && (j.info.suKien || SU_KIEN) === SU_KIEN) applyInfo(j.info);
+  if (j && j.ok && Array.isArray(j.moiQuanHe)) fillMQH(j.moiQuanHe);
   const sv = j && j.phienBan;
   const lech = !sv || newer(MAY_CHU, sv);
   SRV_OK = !lech;
@@ -439,6 +467,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  function check(){
   if (!el('ten').value.trim()) return 'Quý khách vui lòng nhập họ và tên.';
   if (el('sdt').value.replace(/\D/g,'').length < 9) return 'Quý khách vui lòng nhập số điện thoại.';
+  if (!el('mqhBox').hidden && !el('mqh').value) return 'Quý khách vui lòng chọn mối quan hệ với Gia chủ.';
   if (!val('att')) return 'Quý khách vui lòng cho biết có tham dự hay không.';
   if (!isNo()) {
    if (!val('n')) return 'Quý khách vui lòng chọn số lượng khách.';
@@ -465,7 +494,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const data = {
    ten: el('ten').value.trim(), sdt: el('sdt').value.trim(), thamDu: val('att'),
    soKhach: isNo() ? 0 : (val('n')==='Khác' ? parseInt(khac.value,10) : Number(val('n'))),
-   loiChuc: el('chuc').value.trim()
+   loiChuc: el('chuc').value.trim(),
+   moiQuanHe: el('mqhBox').hidden ? '' : el('mqh').value
   };
   go.disabled = true; go.firstChild.textContent = 'Đang gửi… ';
   const reset = () => { go.disabled = false; go.firstChild.textContent = 'Gửi đăng ký '; };
@@ -522,6 +552,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (!j || !j.ok) return false;
   if (j.suKien !== sk) { if (sk === admSK) oldServer(); return true; }
   STATS[sk] = j;
+  if (Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); if (document.activeElement !== el('mqhT')) el('mqhT').value = j.moiQuanHe.join('\n'); }
   if (j.thongTin && j.thongTin[admSK]) { const first = !TT[admSK]; TT = j.thongTin; if (first || el('infoF').contains(document.activeElement) === false) fillInfo(); }
   saveCache();
   if (sk === admSK) { render(j); el('upd').textContent = stamp(); } else charts();
@@ -560,12 +591,17 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const td = new Date(), tdk = pad(td.getDate()) + '/' + pad(td.getMonth() + 1);
   el('cDay').innerHTML = keys.length ? keys.map(k => '<div class="col' + (k === tdk ? ' today' : '') + '" title="' + by[k].n + ' phản hồi"><b>' + by[k].k + '</b><i style="height:' + (by[k].k / mx * 100) + '%"></i><span>' + k + '</span></div>').join('')
    : '<p class="empty-c">Chưa có dữ liệu.</p>';
-
+  // theo mối quan hệ
+  const mq = {};
+  for (const r of rows) { if (!r.thamDu) continue; const k = r.moiQuanHe || 'Chưa chọn'; mq[k] = mq[k] || {k:0, n:0}; mq[k].k += r.soKhach; mq[k].n++; }
+  const mk = Object.keys(mq).sort((a, b) => mq[b].k - mq[a].k), mm = Math.max(1, ...mk.map(k => mq[k].k));
+  el('cMqh').innerHTML = mk.length ? mk.map(k => '<div class="r"><span>' + esc(k) + '</span><span><b>' + mq[k].k + '</b> khách · ' + mq[k].n + ' phản hồi</span><div class="bar"><i style="width:' + (mq[k].k / mm * 100) + '%"></i></div></div>').join('')
+   : '<p class="empty-c">Chưa có dữ liệu.</p>';
  }
  function draw(){
   const q = el('q').value.trim().toLowerCase();
-  const list = rows.filter(r => (fl === 'all' || (fl === 'y') === r.thamDu) && (!q || (r.ten + ' ' + r.sdt).toLowerCase().includes(q)));
-  el('glist').innerHTML = list.length ? list.map(r => '<div class="g"><div><div class="nm">' + esc(r.ten) + '</div><div class="meta"><a href="tel:' + esc(r.sdt.replace(/[^\d+]/g, '')) + '">' + esc(r.sdt) + '</a> · ' + esc(r.thoiGian) + '</div></div>' +
+  const list = rows.filter(r => (fl === 'all' || (fl === 'y') === r.thamDu) && (!q || (r.ten + ' ' + r.sdt + ' ' + (r.moiQuanHe || '')).toLowerCase().includes(q)));
+  el('glist').innerHTML = list.length ? list.map(r => '<div class="g"><div><div class="nm">' + esc(r.ten) + (r.moiQuanHe ? '<span class="rel">' + esc(r.moiQuanHe) + '</span>' : '') + '</div><div class="meta"><a href="tel:' + esc(r.sdt.replace(/[^\d+]/g, '')) + '">' + esc(r.sdt) + '</a> · ' + esc(r.thoiGian) + '</div></div>' +
    '<div class="cnt ' + (r.thamDu ? 'y' : 'n') + '">' + (r.thamDu ? esc(r.soKhach) + ' khách' : 'Không đến') + '</div>' +
    (r.loiChuc ? '<div class="wish">' + esc(r.loiChuc) + '</div>' : '') + '</div>').join('')
    : '<div class="empty">' + (rows.length ? 'Không có khách phù hợp.' : 'Chưa có khách nào gửi xác nhận.') + '</div>';
@@ -624,6 +660,20 @@ form.login .pwbox input{margin:0;padding-right:54px}
     if (j && j.ok) { TT[sk] = j.info; tabs(); if (sk === SU_KIEN) applyInfo(j.info); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã cập nhật thông tin mới.'; }
     else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
    }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu thông tin'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
+ });
+ el('mqhF').addEventListener('submit', e => {
+  e.preventDefault();
+  const m = el('mMsg'), btn = el('mSave');
+  const ds = el('mqhT').value.split('\n').map(x => x.trim()).filter(Boolean);
+  if (!ds.length) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập ít nhất một mối quan hệ.'; return; }
+  btn.disabled = true; btn.textContent = 'Đang lưu…';
+  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuMoiQuanHe', matKhau:key, ds})})
+   .then(r => r.json()).then(j => {
+    btn.disabled = false; btn.textContent = 'Lưu danh sách';
+    if (j && j.ok && Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); el('mqhT').value = j.moiQuanHe.join('\n'); m.className = 'imsg ok'; m.textContent = 'Đã lưu vào sheet Moiquanhe. Phiếu đăng ký đã dùng danh sách mới.'; }
+    else if (j && j.ok) { m.className = 'imsg bad'; m.textContent = 'Apps Script chưa có tính năng này. Vui lòng cập nhật Code.gs bản 3.10.'; }
+    else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
+   }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu danh sách'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
  el('flt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fl = b.dataset.f; for (const x of el('flt').children) x.setAttribute('aria-pressed', x === b); draw(); });
  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !adm.hidden && modal.hidden) closeAdm(); });

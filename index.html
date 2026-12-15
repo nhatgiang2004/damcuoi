@@ -357,7 +357,7 @@ form.login{display:block}
   };
   const fail = () => { reset(); show(false, 'Chưa gửi được', 'Xác nhận của Quý khách chưa được ghi nhận. Quý khách vui lòng kiểm tra kết nối mạng và bấm "Gửi xác nhận" lại.'); };
   const isNoSent = isNo();
-  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(data)})
+  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({suKien:'2812'}, data))})
    .then(r => r.json()).then(j => j && j.ok ? ok() : fail())
    .catch(fail);
  });
@@ -371,7 +371,7 @@ form.login{display:block}
  const openAdm = () => { adm.hidden = false; document.body.style.overflow = 'hidden'; if (key) load(); else showLogin(); };
  const closeAdm = () => { adm.hidden = true; document.body.style.overflow = ''; };
  function showLogin(msg){ el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.focus(); }
- function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p})}).then(r => r.json()); }
+ function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:'2812'})}).then(r => r.json()); }
  function load(){
   el('upd').textContent = 'Đang tải…';
   call(key).then(j => {

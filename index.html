@@ -239,7 +239,7 @@ footer{text-align:center;font-size:13px;color:var(--soft);padding:0 16px 32px}
  }
  const modal = el('modal');
  function show(good, t, p){
-  el('mOk').hidden = !good; el('mErr').hidden = good;
+  el('mOk').style.display = good ? '' : 'none'; el('mErr').style.display = good ? 'none' : '';
   el('mT').textContent = t; el('mP').textContent = p;
   el('mBtn').textContent = good ? 'Đóng' : 'Thử lại';
   modal.hidden = false; el('mBtn').focus();

@@ -355,13 +355,6 @@ form.login .pwbox input{margin:0;padding-right:54px}
 </section>
 
 <p class="thanks">Xin chân thành cảm ơn!</p>
-<section class="card qrbox" id="qrSec">
- <h2>Mã QR của thiệp</h2>
- <p>Quét mã để mở thiệp này ngay, hoặc gửi link cho người thân cùng đăng ký.</p>
- <img id="qrImg" src="qr-2812.png" alt="Mã QR mở thiệp" width="560" height="560" loading="lazy">
- <a class="qrlink" id="qrLink" href="./">https://nhatgiang2004.github.io/damcuoi/</a>
- <div class="qracts"><button class="ab solid" id="qrCopy" type="button">Sao chép link</button><a class="ab" id="qrDl" href="qr-2812.png" download="ma-qr-thiep.png">Tải mã QR</a></div>
-</section>
 </main>
 <footer><span id="fNames">Minh Nhật ♥ Quỳnh Anh</span> · <span id="fdate">28.12.2026</span><br>
 <button class="adm-open" id="admOpen" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Đăng nhập xem thống kê khách</button><span class="ver" id="ver">Phiên bản 3.6</span><button class="vchk" id="vchk" type="button">Kiểm tra cập nhật</button></footer>
@@ -473,7 +466,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.18'; // phiên bản thiệp
+ const PHIEN_BAN = '3.19'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwPapYoOxKx9fuZHzBWM8mLE5WT4vNw0x3e6Jsx-7cnWdgchtdZ5rejKq9kygW8LKs0/exec';
@@ -782,14 +775,6 @@ form.login .pwbox input{margin:0;padding-right:54px}
  // ===== Mã QR =====
  const GOC = 'https://nhatgiang2004.github.io/damcuoi/';
  const LINK = {'2812': GOC, '2412': GOC + 'khac.html', 'c2412': GOC + 'chieu.html'};
- el('qrImg').src = 'qr-' + SU_KIEN + '.png'; el('qrDl').href = 'qr-' + SU_KIEN + '.png';
- el('qrDl').download = 'ma-qr-' + SU_KIEN + '.png';
- el('qrLink').href = LINK[SU_KIEN]; el('qrLink').textContent = LINK[SU_KIEN];
- el('qrCopy').addEventListener('click', () => {
-  const done = () => { el('qrCopy').textContent = 'Đã sao chép ✓'; setTimeout(() => { el('qrCopy').textContent = 'Sao chép link'; }, 2000); };
-  if (navigator.clipboard) navigator.clipboard.writeText(LINK[SU_KIEN]).then(done).catch(() => prompt('Sao chép link:', LINK[SU_KIEN]));
-  else prompt('Sao chép link:', LINK[SU_KIEN]);
- });
  function qrList(){
   el('qrList').innerHTML = EVTS.map(k => {
    const i = TT[k], ten = i ? i.tenBuoi + ' · ' + ddmm(i) : (k === '2812' ? 'Lễ Thành Hôn' : k === '2412' ? 'Tiệc ngày 26.12' : 'Tiệc ngày 24.12');

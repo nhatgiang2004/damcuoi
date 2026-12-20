@@ -98,11 +98,15 @@ form select option{color:#1a0a10;background:#fff}
 .chart.wide{margin-top:14px}
 .album h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,4vw,34px);color:var(--wine);margin:0 0 6px;text-align:center}
 .album p.sub{color:var(--soft);text-align:center;margin:0 0 18px}
-.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
-.agrid button{padding:0;border:0;border-radius:14px;overflow:hidden;cursor:zoom-in;background:var(--line);aspect-ratio:3/4}
-.agrid button:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
-.agrid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
-.agrid button:hover img{transform:scale(1.04)}
+.gview{position:relative;border-radius:18px;overflow:hidden;background:var(--line);aspect-ratio:3/4;max-width:520px;margin:0 auto}
+.gview img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;transition:opacity .35s}
+.gview .gb{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.75);color:var(--wine);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
+.gview .gp{left:10px}.gview .gn{right:10px}
+.gview .gc{position:absolute;right:12px;bottom:10px;font-size:13px;font-weight:600;color:#fff;background:rgba(0,0,0,.4);padding:2px 10px;border-radius:999px}
+.gthumbs{display:flex;gap:8px;overflow-x:auto;padding:10px 2px 4px;max-width:520px;margin:0 auto;scroll-snap-type:x mandatory}
+.gthumbs button{flex:0 0 64px;height:80px;padding:0;border:2px solid transparent;border-radius:10px;overflow:hidden;cursor:pointer;opacity:.6;scroll-snap-align:start;background:var(--line)}
+.gthumbs button[aria-current=true]{border-color:var(--accent);opacity:1}
+.gthumbs img{width:100%;height:100%;object-fit:cover;display:block}
 .lbox{position:fixed;inset:0;z-index:60;background:rgba(20,5,10,.92);display:grid;place-items:center;padding:16px}
 .lbox img{max-width:100%;max-height:86vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
 .lbox button{position:absolute;font:inherit;font-size:26px;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
@@ -321,7 +325,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
 <section class="card album" id="album" hidden>
  <h2>Album ảnh cưới</h2>
  <p class="sub">Những khoảnh khắc của chúng tôi</p>
- <div class="agrid" id="agrid"></div>
+ <div class="gview" id="gview"><img id="gMain" alt="Ảnh cưới"><button class="gb gp" id="gP" type="button" aria-label="Ảnh trước">‹</button><button class="gb gn" id="gN" type="button" aria-label="Ảnh sau">›</button><span class="gc" id="gC"></span></div>
+ <div class="gthumbs" id="agrid"></div>
 </section>
 <div class="lbox" id="lbox" role="dialog" aria-modal="true" aria-label="Xem ảnh" hidden><img id="lImg" alt=""><button class="lx" id="lX" type="button" aria-label="Đóng">✕</button><button class="lp" id="lP" type="button" aria-label="Ảnh trước">‹</button><button class="ln" id="lN" type="button" aria-label="Ảnh sau">›</button><div class="lc" id="lC"></div></div>
 
@@ -491,7 +496,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.21'; // phiên bản thiệp
+ const PHIEN_BAN = '3.22'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaO9YmEBbrR_qfdOzEQKb8CUD9b9GlrOIeNaOHcYooF7qvhNX_0FbRiL1OhnMX9ZVF/exec';
@@ -531,17 +536,34 @@ form.login .pwbox input{margin:0;padding-right:54px}
  // Link Google Drive dạng chia sẻ → link ảnh xem trực tiếp
  const anhLink = u => { u = String(u || '').trim(); const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1600' : u; };
  let ALBUM = [], aIdx = 0;
+ let gIdx = 0, gTimer = 0;
+ function gShow(i){
+  if (!ALBUM.length) return;
+  gIdx = (i + ALBUM.length) % ALBUM.length;
+  el('gMain').src = ALBUM[gIdx]; el('gC').textContent = (gIdx + 1) + ' / ' + ALBUM.length;
+  [...el('agrid').children].forEach((b, k) => { b.setAttribute('aria-current', k === gIdx); if (k === gIdx) b.scrollIntoView({block:'nearest', inline:'center', behavior:'smooth'}); });
+  const one = ALBUM.length < 2; el('gP').hidden = one; el('gN').hidden = one;
+  clearTimeout(gTimer); if (!one) gTimer = setTimeout(() => { if (el('lbox').hidden && !document.hidden) gShow(gIdx + 1); else gShow(gIdx); }, 4500);
+ }
  function veAlbum(ds){
   ALBUM = (ds || []).map(anhLink).filter(u => /^https:\/\//.test(u));
   const g = el('agrid'); g.textContent = '';
   ALBUM.forEach((u, i) => {
-   const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Xem ảnh ' + (i + 1));
-   const im = document.createElement('img'); im.src = u; im.loading = 'lazy'; im.alt = 'Ảnh cưới ' + (i + 1);
-   im.onerror = () => { b.remove(); ALBUM = ALBUM.filter(x => x !== u); if (!g.children.length) el('album').hidden = true; };
-   b.appendChild(im); b.addEventListener('click', () => moAnh(i)); g.appendChild(b);
+   const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Ảnh ' + (i + 1));
+   const im = document.createElement('img'); im.src = u; im.loading = 'lazy'; im.alt = '';
+   im.onerror = () => { const k = ALBUM.indexOf(u); b.remove(); if (k >= 0) ALBUM.splice(k, 1); if (!ALBUM.length) el('album').hidden = true; else gShow(Math.min(gIdx, ALBUM.length - 1)); };
+   b.appendChild(im); b.addEventListener('click', () => gShow(ALBUM.indexOf(u))); g.appendChild(b);
   });
   el('album').hidden = !ALBUM.length;
+  el('agrid').hidden = ALBUM.length < 2;
+  gShow(0);
  }
+ el('gP').addEventListener('click', () => gShow(gIdx - 1));
+ el('gN').addEventListener('click', () => gShow(gIdx + 1));
+ el('gMain').addEventListener('click', () => moAnh(gIdx));
+ let gX = null;
+ el('gview').addEventListener('touchstart', e => { gX = e.touches[0].clientX; }, {passive:true});
+ el('gview').addEventListener('touchend', e => { if (gX === null) return; const d = e.changedTouches[0].clientX - gX; if (Math.abs(d) > 40) gShow(gIdx + (d < 0 ? 1 : -1)); gX = null; });
  function moAnh(i){ aIdx = (i + ALBUM.length) % ALBUM.length; el('lImg').src = ALBUM[aIdx]; el('lC').textContent = (aIdx + 1) + ' / ' + ALBUM.length; el('lbox').hidden = false; }
  el('lX').addEventListener('click', () => { el('lbox').hidden = true; });
  el('lP').addEventListener('click', () => moAnh(aIdx - 1));

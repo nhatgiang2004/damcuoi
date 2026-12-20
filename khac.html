@@ -96,6 +96,18 @@ form select option{color:#1a0a10;background:#fff}
 .hb .r .bar{grid-column:1/-1;height:10px;border-radius:999px;background:var(--line);overflow:hidden}
 .hb .r .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
 .chart.wide{margin-top:14px}
+.album h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,4vw,34px);color:var(--wine);margin:0 0 6px;text-align:center}
+.album p.sub{color:var(--soft);text-align:center;margin:0 0 18px}
+.agrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.agrid button{padding:0;border:0;border-radius:14px;overflow:hidden;cursor:zoom-in;background:var(--line);aspect-ratio:3/4}
+.agrid button:first-child{grid-column:span 2;grid-row:span 2;aspect-ratio:auto}
+.agrid img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s}
+.agrid button:hover img{transform:scale(1.04)}
+.lbox{position:fixed;inset:0;z-index:60;background:rgba(20,5,10,.92);display:grid;place-items:center;padding:16px}
+.lbox img{max-width:100%;max-height:86vh;border-radius:12px;box-shadow:0 20px 60px rgba(0,0,0,.5)}
+.lbox button{position:absolute;font:inherit;font-size:26px;width:52px;height:52px;border-radius:50%;border:1.5px solid rgba(255,255,255,.5);background:rgba(0,0,0,.35);color:#fff;cursor:pointer}
+.lbox .lx{top:14px;right:14px}.lbox .lp{left:10px;top:50%;margin-top:-26px}.lbox .ln{right:10px;top:50%;margin-top:-26px}
+.lbox .lc{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#fff;font-size:14px}
 .mau{display:grid;gap:10px}
 .mau .pk{display:flex;gap:14px;flex-wrap:wrap}
 .mau .pk label{display:flex;align-items:center;gap:8px;font-weight:600}
@@ -306,6 +318,13 @@ form.login .pwbox input{margin:0;padding-right:54px}
  </div>
 </section>
 
+<section class="card album" id="album" hidden>
+ <h2>Album ảnh cưới</h2>
+ <p class="sub">Những khoảnh khắc của chúng tôi</p>
+ <div class="agrid" id="agrid"></div>
+</section>
+<div class="lbox" id="lbox" role="dialog" aria-modal="true" aria-label="Xem ảnh" hidden><img id="lImg" alt=""><button class="lx" id="lX" type="button" aria-label="Đóng">✕</button><button class="lp" id="lP" type="button" aria-label="Ảnh trước">‹</button><button class="ln" id="lN" type="button" aria-label="Ảnh sau">›</button><div class="lc" id="lC"></div></div>
+
 <section class="card info">
  <div>
   <h3><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Thời gian</h3>
@@ -437,8 +456,14 @@ form.login .pwbox input{margin:0;padding-right:54px}
      <div class="pk"><label>Màu chính<input type="color" id="cMau1" value="#6b1a2e"></label><label>Màu nhấn<input type="color" id="cMau2" value="#e8c36f"></label></div>
     </div>
     <label>Hoặc dán link ảnh (không bắt buộc)<input id="cUrl" type="url" maxlength="500" placeholder="https://…"></label>
+    <div class="mau">
+     <b>Album ảnh cưới (nhiều link ảnh)</b>
+     <span class="hint" style="font-size:14px;color:var(--soft)">Mỗi dòng một link ảnh. Link Google Drive (đã chia sẻ "Bất kỳ ai có đường liên kết") hoặc link ảnh bất kỳ bắt đầu bằng https://. Album hiện trên cả 3 thiệp.</span>
+     <div class="mrows" id="aRows"></div>
+     <button class="ab add" id="aAdd" type="button">+ Thêm link ảnh</button>
+    </div>
     <p class="imsg" id="cMsg" role="status"></p>
-    <button class="ab solid" id="cSave" type="submit">Lưu tên, ảnh và màu</button>
+    <button class="ab solid" id="cSave" type="submit">Lưu tên, ảnh, album và màu</button>
    </form>
    <form class="evtinfo" id="mqhF" novalidate>
     <h3>Mối quan hệ với Gia chủ <span>· sheet Moiquanhe</span></h3>
@@ -466,7 +491,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.20'; // phiên bản thiệp
+ const PHIEN_BAN = '3.21'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaO9YmEBbrR_qfdOzEQKb8CUD9b9GlrOIeNaOHcYooF7qvhNX_0FbRiL1OhnMX9ZVF/exec';
@@ -486,8 +511,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const capTen = (sep) => CHUNG.chuRe + (sep || ' & ') + CHUNG.coDau;
  let LAST_INFO = null;
  function applyChung(c){
-  if (c) { CHUNG = Object.assign({}, CHUNG, c); try { localStorage.setItem('chung', JSON.stringify({chuRe:CHUNG.chuRe, coDau:CHUNG.coDau, anh:CHUNG.anh, mauChinh:CHUNG.mauChinh, mauNhan:CHUNG.mauNhan})); } catch (e) {} }
+  if (c) { CHUNG = Object.assign({}, CHUNG, c); try { localStorage.setItem('chung', JSON.stringify({chuRe:CHUNG.chuRe, coDau:CHUNG.coDau, anh:CHUNG.anh, mauChinh:CHUNG.mauChinh, mauNhan:CHUNG.mauNhan, album:CHUNG.album || []})); } catch (e) {} }
   applyMau(CHUNG.mauChinh, CHUNG.mauNhan);
+  veAlbum(CHUNG.album);
   el('hChuRe').textContent = CHUNG.chuRe; el('hCoDau').textContent = CHUNG.coDau;
   el('fNames').textContent = capTen(' ♥ ');
   const img = el('hPhoto'), src = CHUNG.anh || 'anh-cuoi.jpg';
@@ -502,6 +528,26 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (isHex(m1)) { st.setProperty('--wineBg', m1); st.setProperty('--wine', 'light-dark(' + m1 + ',#f0a7b6)'); }
   if (isHex(m2)) st.setProperty('--accent', m2);
  }
+ // Link Google Drive dạng chia sẻ → link ảnh xem trực tiếp
+ const anhLink = u => { u = String(u || '').trim(); const m = u.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:export=\w+&)?id=)([\w-]{20,})/); return m ? 'https://drive.google.com/thumbnail?id=' + m[1] + '&sz=w1600' : u; };
+ let ALBUM = [], aIdx = 0;
+ function veAlbum(ds){
+  ALBUM = (ds || []).map(anhLink).filter(u => /^https:\/\//.test(u));
+  const g = el('agrid'); g.textContent = '';
+  ALBUM.forEach((u, i) => {
+   const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', 'Xem ảnh ' + (i + 1));
+   const im = document.createElement('img'); im.src = u; im.loading = 'lazy'; im.alt = 'Ảnh cưới ' + (i + 1);
+   im.onerror = () => { b.remove(); ALBUM = ALBUM.filter(x => x !== u); if (!g.children.length) el('album').hidden = true; };
+   b.appendChild(im); b.addEventListener('click', () => moAnh(i)); g.appendChild(b);
+  });
+  el('album').hidden = !ALBUM.length;
+ }
+ function moAnh(i){ aIdx = (i + ALBUM.length) % ALBUM.length; el('lImg').src = ALBUM[aIdx]; el('lC').textContent = (aIdx + 1) + ' / ' + ALBUM.length; el('lbox').hidden = false; }
+ el('lX').addEventListener('click', () => { el('lbox').hidden = true; });
+ el('lP').addEventListener('click', () => moAnh(aIdx - 1));
+ el('lN').addEventListener('click', () => moAnh(aIdx + 1));
+ el('lbox').addEventListener('click', e => { if (e.target === el('lbox')) el('lbox').hidden = true; });
+ document.addEventListener('keydown', e => { if (el('lbox').hidden) return; if (e.key === 'Escape') el('lbox').hidden = true; if (e.key === 'ArrowLeft') moAnh(aIdx - 1); if (e.key === 'ArrowRight') moAnh(aIdx + 1); });
  function TT_LOADED(){ try { return Object.keys(TT).length > 0; } catch (e) { return false; } }
  function applyInfo(info){
   LAST_INFO = info;
@@ -894,6 +940,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('cChuRe').value = CHUNG.chuRe || ''; el('cCoDau').value = CHUNG.coDau || '';
   el('cUrl').value = CHUNG.anh && !/drive\.google\.com\/thumbnail/.test(CHUNG.anh) ? CHUNG.anh : '';
   el('cPrev').src = CHUNG.anh || 'anh-cuoi.jpg';
+  aSetRows(CHUNG.album || []);
   if (isHex(CHUNG.mauChinh)) el('cMau1').value = CHUNG.mauChinh;
   if (isHex(CHUNG.mauNhan)) el('cMau2').value = CHUNG.mauNhan;
  }
@@ -903,6 +950,15 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('cSw').addEventListener('click', e => { const x = e.target.closest('button'); if (!x) return; const b = BO_MAU[x.dataset.i]; el('cMau1').value = b[1]; el('cMau2').value = b[2]; applyMau(b[1], b[2]); });
  el('cMau1').addEventListener('input', () => applyMau(el('cMau1').value, el('cMau2').value));
  el('cMau2').addEventListener('input', () => applyMau(el('cMau1').value, el('cMau2').value));
+ function aRow(v){
+  const d = document.createElement('div'); d.className = 'mrow';
+  const i = document.createElement('input'); i.type = 'url'; i.maxLength = 500; i.value = v || ''; i.placeholder = 'https://…'; i.setAttribute('aria-label', 'Link ảnh');
+  const x = document.createElement('button'); x.type = 'button'; x.textContent = '✕'; x.setAttribute('aria-label', 'Xóa ảnh này');
+  x.addEventListener('click', () => d.remove());
+  d.append(i, x); return d;
+ }
+ function aSetRows(ds){ const box = el('aRows'); box.textContent = ''; (ds.length ? ds : ['']).forEach(v => box.appendChild(aRow(v))); }
+ el('aAdd').addEventListener('click', () => { const d = aRow(''); el('aRows').appendChild(d); d.querySelector('input').focus(); });
  // Thu nhỏ ảnh còn cạnh dài 1600px, nén JPEG để gửi nhanh
  function takeImage(file){
   const m = el('cMsg');
@@ -914,7 +970,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
    cData = cv.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url);
    el('cPrev').src = cData; el('cUrl').value = '';
-   m.className = 'imsg ok'; m.textContent = 'Đã nhận ảnh. Bấm "Lưu tên, ảnh và màu" để đưa lên thiệp.';
+   m.className = 'imsg ok'; m.textContent = 'Đã nhận ảnh. Bấm "Lưu tên, ảnh, album và màu" để đưa lên thiệp.';
   };
   im.onerror = () => { URL.revokeObjectURL(url); m.className = 'imsg bad'; m.textContent = 'Không đọc được ảnh này, vui lòng thử ảnh khác.'; };
   im.src = url;
@@ -936,7 +992,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('chungF').addEventListener('submit', e => {
   e.preventDefault();
   const m = el('cMsg'), btn = el('cSave');
-  const chung = {chuRe: el('cChuRe').value.trim(), coDau: el('cCoDau').value.trim(), mauChinh: el('cMau1').value, mauNhan: el('cMau2').value};
+  const album = [...el('aRows').querySelectorAll('input')].map(i => anhLink(i.value)).filter(Boolean);
+  const sai = album.find(u => !/^https:\/\//.test(u));
+  if (sai) { m.className = 'imsg bad'; m.textContent = 'Link ảnh trong album phải bắt đầu bằng https://'; return; }
+  const chung = {chuRe: el('cChuRe').value.trim(), coDau: el('cCoDau').value.trim(), mauChinh: el('cMau1').value, mauNhan: el('cMau2').value, album};
   if (!chung.chuRe || !chung.coDau) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập đủ tên chú rể và cô dâu.'; return; }
   const u = el('cUrl').value.trim();
   if (cData) chung.anhData = cData;
@@ -947,11 +1006,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
   btn.disabled = true; btn.textContent = cData ? 'Đang tải ảnh lên…' : 'Đang lưu…';
   fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuChung', matKhau:key, chung})})
    .then(r => r.json()).then(j => {
-    btn.disabled = false; btn.textContent = 'Lưu tên, ảnh và màu';
-    if (j && j.ok && j.chung) { cData = ''; applyChung(j.chung); fillChung(); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã dùng tên, ảnh và màu mới.'; }
+    btn.disabled = false; btn.textContent = 'Lưu tên, ảnh, album và màu';
+    if (j && j.ok && j.chung) { cData = ''; applyChung(j.chung); fillChung(); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã dùng tên, ảnh, album và màu mới.'; }
     else if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('cWarn').hidden = false; m.className = 'imsg bad'; m.textContent = 'Apps Script đang chạy bản cũ nên chưa lưu được. Vui lòng triển khai Code.gs 3.11 (Phiên bản mới).'; }
     else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
-   }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu tên, ảnh và màu'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
+   }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu tên, ảnh, album và màu'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
  el('mqhF').addEventListener('submit', e => {
   e.preventDefault();

@@ -234,6 +234,16 @@ form.login input::placeholder{color:#8a6b72}
 .glist{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
 .g{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 14px;padding:14px 18px;border-top:1px solid var(--line)}
 .g:first-child{border-top:0}
+.gbox{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
+.gbox .glist{box-shadow:none;border-radius:0;overflow-y:auto;overscroll-behavior:contain}
+.ghead{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;font-weight:700;font-size:14px;color:#fff;background:var(--wineBg)}
+.ghead .gcnt{opacity:.85;margin-left:4px}
+.mtab{display:flex;gap:6px;padding:5px;border-radius:999px;background:rgba(128,128,128,.12);margin-bottom:18px;width:fit-content;max-width:100%}
+.mtab button{font:inherit;font-weight:700;font-size:15px;min-height:44px;padding:8px 20px;border-radius:999px;border:0;background:none;color:var(--soft);cursor:pointer}
+.mtab button[aria-selected=true]{background:var(--card);color:var(--wine);box-shadow:0 4px 14px -6px rgba(60,10,25,.4)}
+#dash.vMung>:not(.mtab):not(#mung){display:none!important}
+#dash:not(.vMung)>#mung{display:none}
+#dash.vMung>#mung{margin-top:0;border-top:0;padding-top:0}
 .g .nm{font-weight:600}
 .g .meta{font-size:14px;color:var(--soft)}
 .g .meta a{color:inherit}
@@ -427,6 +437,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    <br><button class="back" id="lback" type="button">Quay lại thiệp</button>
   </form>
   <div id="dash" hidden>
+   <div class="mtab" id="mtab" role="tablist"><button type="button" role="tab" data-v="khach" aria-selected="true">Khách tham dự</button><button type="button" role="tab" data-v="mung" aria-selected="false">Sổ tiền mừng</button></div>
    <div class="evt" id="evt" role="tablist"><button type="button" role="tab" data-sk="2812" aria-selected="true">Lễ Thành Hôn 28.12</button><button type="button" role="tab" data-sk="2412" aria-selected="false">Tiệc ngày 26.12</button><button type="button" role="tab" data-sk="c2412" aria-selected="false">Tiệc ngày 24.12</button></div>
    <div class="tiles">
     <div class="tile main"><b id="sKhach">0</b><span>khách sẽ đến dự <em id="sTen"></em></span></div>
@@ -446,7 +457,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
     <input id="q" type="search" placeholder="Tìm theo tên, số điện thoại, mối quan hệ" aria-label="Tìm khách">
     <div class="flt" id="flt"><button type="button" data-f="all" aria-pressed="true">Tất cả</button><button type="button" data-f="y" aria-pressed="false">Tham dự</button><button type="button" data-f="n" aria-pressed="false">Không đến</button></div>
    </div>
-   <div class="glist" id="glist"></div>
+   <div class="gbox"><div class="ghead"><span>Danh sách khách <span class="gcnt" id="gDem"></span></span><span>Số người</span></div><div class="glist" id="glist"></div></div>
    <p class="upd" id="upd"></p>
    <section class="mung" id="mung">
     <h3>Sổ tiền mừng</h3>
@@ -476,7 +487,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
      <section class="chart"><h4>Theo sự kiện</h4><p class="sub">Tổng tiền mừng nhận ở mỗi buổi</p><div class="hb" id="mgC2"></div></section>
     </div>
     <div class="tools"><input id="mgFind" type="search" placeholder="Tìm theo tên, mối quan hệ, ghi chú" aria-label="Tìm trong sổ tiền mừng"></div>
-    <div class="glist" id="mgList"></div>
+    <div class="gbox"><div class="ghead"><span>Khách mừng <span class="gcnt" id="mgDem"></span></span><span>Số tiền</span></div><div class="glist" id="mgList"></div></div>
    </section>
    <form class="evtinfo" id="infoF" novalidate>
     <h3>Thông tin sự kiện <span id="infoTag"></span></h3>
@@ -579,10 +590,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.25'; // phiên bản thiệp
+ const PHIEN_BAN = '3.26'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
- const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaO9YmEBbrR_qfdOzEQKb8CUD9b9GlrOIeNaOHcYooF7qvhNX_0FbRiL1OhnMX9ZVF/exec';
+ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw3wVFCxskoc8TX4iRsrlMS0SVZZAi5N6reiD4XItcX4p54M88R79aTiYdwQqPSA9hI/exec';
  const el = id => document.getElementById(id);
  const pad = n => String(n).padStart(2, '0');
  const THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
@@ -863,6 +874,19 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('cMqh').innerHTML = mk.length ? mk.map(k => '<div class="r"><span>' + esc(k) + '</span><span><b>' + mq[k].k + '</b> khách · ' + mq[k].n + ' phản hồi</span><div class="bar"><i style="width:' + (mq[k].k / mm * 100) + '%"></i></div></div>').join('')
    : '<p class="empty-c">Chưa có dữ liệu.</p>';
  }
+ function fit10(id){
+  const L = el(id); if (!L) return; L.style.maxHeight = '';
+  const c = L.children; if (c.length <= 10 || !L.offsetParent) return;
+  let h = 0; for (let i = 0; i < 10; i++) h += c[i].offsetHeight;
+  L.style.maxHeight = h + 'px';
+ }
+ addEventListener('resize', () => { fit10('glist'); fit10('mgList'); });
+ el('mtab').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const m = b.dataset.v === 'mung'; el('dash').classList.toggle('vMung', m);
+  for (const x of el('mtab').children) x.setAttribute('aria-selected', x === b);
+  fit10(m ? 'mgList' : 'glist'); el('adm').scrollTop = 0;
+ });
  function draw(){
   const q = el('q').value.trim().toLowerCase();
   const list = rows.filter(r => (fl === 'all' || (fl === 'y') === r.thamDu) && (!q || (r.ten + ' ' + r.sdt + ' ' + (r.moiQuanHe || '')).toLowerCase().includes(q)));
@@ -870,6 +894,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    '<div class="cnt ' + (r.thamDu ? 'y' : 'n') + '">' + (r.thamDu ? esc(r.soKhach) + ' khách' : 'Không đến') + '</div>' +
    (r.loiChuc ? '<div class="wish">' + esc(r.loiChuc) + '</div>' : '') + '</div>').join('')
    : '<div class="empty">' + (rows.length ? 'Không có khách phù hợp.' : 'Chưa có khách nào gửi xác nhận.') + '</div>';
+  el('gDem').textContent = list.length ? '(' + list.length + ')' : ''; fit10('glist');
  }
  el('login').addEventListener('submit', e => {
   e.preventDefault(); const p = pw.value, sd = el('lsdt').value.replace(/\D/g, '');
@@ -1104,6 +1129,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('mgList').innerHTML = list.length ? list.map(m => '<div class="g" data-id="' + esc(m.id) + '"><div><div class="nm">' + esc(m.ten) + (m.moiQuanHe ? '<span class="rel">' + esc(m.moiQuanHe) + '</span>' : '') + '</div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
    '<div class="money">' + vnd(m.soTien) + '</div><div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div></div>').join('')
    : '<div class="empty">' + (ds.length ? 'Không có khách phù hợp.' : 'Chưa có khách mừng nào. Nhập ở khung phía trên.') + '</div>';
+  el('mgDem').textContent = list.length ? '(' + list.length + ')' : ''; fit10('mgList');
  }
  function mgTake(j){
   if (j && j.ok && Array.isArray(j.ds)) { MUNG = j.ds; el('mgWarn').hidden = true; mgSelects(j.moiQuanHe); mgDraw(); return true; }

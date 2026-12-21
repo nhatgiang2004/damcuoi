@@ -105,6 +105,18 @@ form select option{color:#1a0a10;background:#fff}
 .story .tx p:first-child{text-indent:0}
 .story .tx p:first-child::first-letter{font-family:"Playfair Display",Georgia,serif;font-size:3.1em;line-height:.9;float:left;margin:4px 8px 0 0;color:var(--wine)}
 .story .ky{display:block;text-align:right;font-family:"Dancing Script",cursive;font-size:26px;color:var(--wine);margin-top:6px}
+.mung{margin-top:34px;padding-top:26px;border-top:2px dashed var(--line)}
+.mung>h3{font-family:"Playfair Display",Georgia,serif;font-size:28px;color:var(--wine);margin:0 0 14px}
+.mung .tile.main b{font-size:clamp(34px,6vw,52px)}
+.qchips{display:flex;gap:8px;flex-wrap:wrap}
+.qchips button{font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:4px 12px;border-radius:999px;border:1.5px solid var(--line);background:#fff;color:var(--wine);cursor:pointer}
+.qchips button:hover{border-color:var(--wine)}
+form.evtinfo select{width:100%;font:inherit;font-size:16px;font-weight:400;min-height:48px;padding:10px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff;color:#1a0a10}
+.mgbtns{display:flex;gap:10px;flex-wrap:wrap}
+.g .money{font-weight:700;color:var(--wine);white-space:nowrap;align-self:center;text-align:right}
+.g .gact{grid-column:1/-1;display:flex;gap:8px}
+.g .gact button{font:inherit;font-size:13px;font-weight:600;min-height:34px;padding:2px 12px;border-radius:999px;border:1.5px solid var(--line);background:none;color:var(--soft);cursor:pointer}
+.g .gact button.del.on{border-color:#c0392b;color:#fff;background:#c0392b}
 .gview{position:relative;border-radius:18px;overflow:hidden;background:var(--line);aspect-ratio:3/4;max-width:520px;margin:0 auto}
 .gview img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;transition:opacity .35s}
 .gview .gb{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.75);color:var(--wine);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -435,6 +447,36 @@ form.login .pwbox input{margin:0;padding-right:54px}
    </div>
    <div class="glist" id="glist"></div>
    <p class="upd" id="upd"></p>
+   <section class="mung" id="mung">
+    <h3>Sổ tiền mừng</h3>
+    <p class="mwarn" id="mgWarn" hidden>Apps Script chưa cập nhật lên bản 3.14 nên chưa dùng được sổ tiền mừng. Vui lòng triển khai Code.gs 3.14 (Phiên bản mới).</p>
+    <div class="tiles">
+     <div class="tile main"><b id="mgTong">0 đ</b><span>tổng tiền mừng</span></div>
+     <div class="tile"><b id="mgSo">0</b><span>khách mừng</span></div>
+     <div class="tile"><b id="mgTB">0</b><span>trung bình mỗi khách</span></div>
+    </div>
+    <form class="evtinfo" id="mgF" novalidate>
+     <h3 id="mgH">Thêm khách mừng</h3>
+     <div class="grid2">
+      <label>Họ và tên khách<input id="mgTen" maxlength="100" list="mgNames" placeholder="Ví dụ: Gia đình anh Lực" autocomplete="off"></label>
+      <label>Số tiền mừng (đồng)<input id="mgTien" inputmode="numeric" maxlength="16" placeholder="Ví dụ: 500.000"></label>
+      <label>Mối quan hệ<select id="mgMqh"><option value="">Chọn mối quan hệ</option></select></label>
+      <label>Sự kiện<select id="mgSK"></select></label>
+     </div>
+     <div class="qchips" id="mgSug" aria-label="Gợi ý số tiền" hidden></div>
+     <div class="qchips" id="mgQ"><button type="button" data-v="200000">200 nghìn</button><button type="button" data-v="300000">300 nghìn</button><button type="button" data-v="500000">500 nghìn</button><button type="button" data-v="1000000">1 triệu</button><button type="button" data-v="2000000">2 triệu</button><button type="button" data-v="5000000">5 triệu</button><button type="button" data-v="10000000">10 triệu</button></div>
+     <label>Ghi chú (không bắt buộc)<input id="mgNote" maxlength="300" placeholder="Ví dụ: kèm quà, gửi qua chuyển khoản…"></label>
+     <datalist id="mgNames"></datalist>
+     <p class="imsg" id="mgMsg" role="status"></p>
+     <div class="mgbtns"><button class="ab solid" id="mgSave" type="submit">Thêm vào sổ</button><button class="ab add" id="mgCancel" type="button" hidden>Hủy sửa</button></div>
+    </form>
+    <div class="charts">
+     <section class="chart"><h4>Theo mối quan hệ</h4><p class="sub">Tổng tiền mừng của từng nhóm</p><div class="hb" id="mgC1"></div></section>
+     <section class="chart"><h4>Theo sự kiện</h4><p class="sub">Tổng tiền mừng nhận ở mỗi buổi</p><div class="hb" id="mgC2"></div></section>
+    </div>
+    <div class="tools"><input id="mgFind" type="search" placeholder="Tìm theo tên, mối quan hệ, ghi chú" aria-label="Tìm trong sổ tiền mừng"></div>
+    <div class="glist" id="mgList"></div>
+   </section>
    <form class="evtinfo" id="infoF" novalidate>
     <h3>Thông tin sự kiện <span id="infoTag"></span></h3>
     <p class="hint">Sửa xong bấm Lưu, thiệp sẽ hiển thị thông tin mới ngay.</p>
@@ -512,7 +554,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.23'; // phiên bản thiệp
+ const PHIEN_BAN = '3.24'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaO9YmEBbrR_qfdOzEQKb8CUD9b9GlrOIeNaOHcYooF7qvhNX_0FbRiL1OhnMX9ZVF/exec';
@@ -761,6 +803,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    take(cur, j);
   }).catch(() => { if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
   others(cur).forEach(o => callSK(key, o).then(j => take(o, j)).catch(() => {}));
+  mgLoad();
  }
  function donut(){
   const st = STATS[admSK] || {soPhanHoiCo:0, soVang:0, tongKhach:0, tongPhanHoi:0};
@@ -805,7 +848,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const cur = admSK;
   callSK(p, cur).then(j => {
    lgo.disabled = false; lgo.textContent = 'Xem thống kê';
-   if (j && j.ok) { key = p; try { sessionStorage.setItem('tk', p); } catch (e) {} take(cur, j); others(cur).forEach(o => callSK(p, o).then(x => take(o, x)).catch(() => {})); }
+   if (j && j.ok) { key = p; try { sessionStorage.setItem('tk', p); } catch (e) {} take(cur, j); others(cur).forEach(o => callSK(p, o).then(x => take(o, x)).catch(() => {})); mgLoad(); }
    else { lerr.textContent = (j && j.error) || 'Mật khẩu không đúng.'; pw.select(); }
   }).catch(() => { lgo.disabled = false; lgo.textContent = 'Xem thống kê'; lerr.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
@@ -967,11 +1010,104 @@ form.login .pwbox input{margin:0;padding-right:54px}
    const mg = []; rows.forEach((row, i) => { if (row.s === 2) mg.push('A' + (i + 1) + ':G' + (i + 1)); });
    sheets.push({name: tenSK(k), rows, widths: [6, 26, 15, 10, 10, 40, 14], merges: mg});
   });
+  if (MUNG) {
+   const rows = [{c: ['Sổ tiền mừng · ' + capTen()], s: 4}, {c: ['Tổng: ' + MUNG.reduce((a, x) => a + x.soTien, 0) + ' đồng · ' + MUNG.length + ' khách mừng']}, {c: []}, {c: ['STT', 'Họ và tên', 'Sự kiện', 'Số tiền (đồng)', 'Ghi chú', 'Thời gian'], s: 1}];
+   const g = {}; MUNG.forEach(m => { const k = m.moiQuanHe || 'Chưa chọn'; (g[k] = g[k] || []).push(m); });
+   const mg2 = [];
+   sapXep(Object.keys(g)).forEach(k => {
+    const ds = g[k], t = ds.reduce((a, x) => a + x.soTien, 0);
+    rows.push({c: [k + ' · ' + ds.length + ' khách · ' + t.toLocaleString('vi-VN') + ' đồng', '', '', '', '', ''], s: 2}); mg2.push('A' + rows.length + ':F' + rows.length);
+    ds.forEach((m, i) => rows.push({c: [i + 1, m.ten, m.suKien, m.soTien, m.ghiChu, m.thoiGian]}));
+   });
+   rows.push({c: ['TỔNG CỘNG', '', '', MUNG.reduce((a, x) => a + x.soTien, 0), '', ''], s: 3});
+   sheets.push({name: 'Tiền mừng', rows, widths: [6, 28, 20, 16, 34, 14], merges: mg2});
+  }
   const blob = XL.book(sheets), a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = 'Khach-moi-theo-moi-quan-he-' + new Date().toISOString().slice(0, 10) + '.xlsx';
   document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
  }
  el('admXls').addEventListener('click', xuatExcel);
+ // ===== Sổ tiền mừng =====
+ let MUNG = null, mgEdit = '';
+ const vnd = n => (Number(n) || 0).toLocaleString('vi-VN') + ' đ';
+ const gon = n => n >= 1e9 ? (n / 1e9).toLocaleString('vi-VN', {maximumFractionDigits: 2}) + ' tỷ' : n >= 1e6 ? (n / 1e6).toLocaleString('vi-VN', {maximumFractionDigits: 1}) + ' tr' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
+ const soTien = () => Number(el('mgTien').value.replace(/\D/g, '')) || 0;
+ // Gợi ý nhanh: gõ "5" → 500 nghìn / 5 triệu…; kèm các mức hay được mừng nhất trong sổ
+ const nhan = v => v >= 1e6 ? (v / 1e6).toLocaleString('vi-VN') + ' triệu' : (v / 1e3).toLocaleString('vi-VN') + ' nghìn';
+ function mgGoiY(){
+  const n = soTien(), out = [];
+  if (n > 0 && n < 100000) [1e3, 1e4, 1e5, 1e6].forEach(k => { const v = n * k; if (v >= 50000 && v <= 1e8 && out.indexOf(v) < 0) out.push(v); });
+  if (!n && MUNG && MUNG.length) { const f = {}; MUNG.forEach(m => { f[m.soTien] = (f[m.soTien] || 0) + 1; }); Object.keys(f).sort((a, b) => f[b] - f[a]).slice(0, 3).forEach(v => out.push(Number(v))); }
+  el('mgSug').innerHTML = out.length ? '<span style="font-size:13px;color:var(--soft);align-self:center">' + (n ? 'Ý anh/chị là:' : 'Hay dùng:') + '</span>' + out.map(v => '<button type="button" data-v="' + v + '">' + nhan(v) + '</button>').join('') : '';
+  el('mgSug').hidden = !out.length;
+ }
+ el('mgTien').addEventListener('input', () => { const n = soTien(); el('mgTien').value = n ? n.toLocaleString('vi-VN') : ''; mgGoiY(); });
+ el('mgTien').addEventListener('focus', mgGoiY);
+ const chon = e => { const b = e.target.closest('button'); if (!b) return; el('mgTien').value = Number(b.dataset.v).toLocaleString('vi-VN'); el('mgSug').hidden = true; };
+ el('mgQ').addEventListener('click', chon); el('mgSug').addEventListener('click', chon);
+ function mgSelects(mqh){
+  const sel = el('mgMqh'), cur = sel.value;
+  if (mqh) { while (sel.options.length > 1) sel.remove(1); mqh.forEach(x => sel.add(new Option(x, x))); sel.value = mqh.indexOf(cur) >= 0 ? cur : ''; }
+  const sk = el('mgSK'), c2 = sk.value; sk.textContent = '';
+  EVTS.forEach(k => sk.add(new Option(tenSK(k), tenSK(k))));
+  sk.add(new Option('Không theo buổi nào', ''));
+  if (sk.dataset.init && [...sk.options].some(o => o.value === c2)) sk.value = c2; else sk.value = tenSK(admSK);
+  sk.dataset.init = 1;
+  // gợi ý tên từ danh sách khách đã đăng ký
+  const names = new Set(); EVTS.forEach(k => ((STATS[k] || {}).ds || []).forEach(r => names.add(r.ten)));
+  el('mgNames').innerHTML = [...names].slice(0, 500).map(n => '<option value="' + esc(n) + '">').join('');
+ }
+ function mgDraw(){
+  const ds = MUNG || [], tong = ds.reduce((a, x) => a + x.soTien, 0);
+  el('mgTong').textContent = vnd(tong); el('mgSo').textContent = ds.length; el('mgTB').textContent = ds.length ? gon(Math.round(tong / ds.length)) : '0';
+  const bars = (id, key) => {
+   const g = {}; ds.forEach(m => { const k = m[key] || (key === 'moiQuanHe' ? 'Chưa chọn' : 'Không theo buổi'); g[k] = g[k] || {t: 0, n: 0}; g[k].t += m.soTien; g[k].n++; });
+   const ks = Object.keys(g).sort((a, b) => g[b].t - g[a].t), mx = Math.max(1, ...ks.map(k => g[k].t));
+   el(id).innerHTML = ks.length ? ks.map(k => '<div class="r"><span>' + esc(k) + '</span><span><b>' + vnd(g[k].t) + '</b> · ' + g[k].n + ' khách</span><div class="bar"><i style="width:' + (g[k].t / mx * 100) + '%"></i></div></div>').join('') : '<p class="empty-c">Chưa có dữ liệu.</p>';
+  };
+  bars('mgC1', 'moiQuanHe'); bars('mgC2', 'suKien');
+  const q = el('mgFind').value.trim().toLowerCase();
+  const list = ds.filter(m => !q || (m.ten + ' ' + m.moiQuanHe + ' ' + m.ghiChu + ' ' + m.suKien).toLowerCase().includes(q));
+  el('mgList').innerHTML = list.length ? list.map(m => '<div class="g" data-id="' + esc(m.id) + '"><div><div class="nm">' + esc(m.ten) + (m.moiQuanHe ? '<span class="rel">' + esc(m.moiQuanHe) + '</span>' : '') + '</div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
+   '<div class="money">' + vnd(m.soTien) + '</div><div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div></div>').join('')
+   : '<div class="empty">' + (ds.length ? 'Không có khách phù hợp.' : 'Chưa có khách mừng nào. Nhập ở khung phía trên.') + '</div>';
+ }
+ function mgTake(j){
+  if (j && j.ok && Array.isArray(j.ds)) { MUNG = j.ds; el('mgWarn').hidden = true; mgSelects(j.moiQuanHe); mgDraw(); return true; }
+  if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('mgWarn').hidden = false; mgSelects(null); mgDraw(); return false; }
+  return false;
+ }
+ function mgPost(body){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({matKhau:key}, body))}).then(r => r.json()); }
+ function mgLoad(){ if (!key) return; mgPost({action:'mungDS'}).then(mgTake).catch(() => {}); }
+ function mgReset(){ mgEdit = ''; el('mgF').reset(); el('mgH').textContent = 'Thêm khách mừng'; el('mgSave').textContent = 'Thêm vào sổ'; el('mgCancel').hidden = true; mgSelects(null); }
+ el('mgCancel').addEventListener('click', () => { mgReset(); el('mgMsg').textContent = ''; });
+ el('mgFind').addEventListener('input', mgDraw);
+ el('mgF').addEventListener('submit', e => {
+  e.preventDefault();
+  const m = el('mgMsg'), btn = el('mgSave');
+  const muc = {id: mgEdit, ten: el('mgTen').value.trim(), soTien: soTien(), moiQuanHe: el('mgMqh').value, suKien: el('mgSK').value, ghiChu: el('mgNote').value.trim()};
+  if (!muc.ten) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập họ tên khách.'; el('mgTen').focus(); return; }
+  if (!(muc.soTien > 0)) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập số tiền mừng.'; el('mgTien').focus(); return; }
+  btn.disabled = true; const old = btn.textContent; btn.textContent = 'Đang lưu…';
+  mgPost({action:'mungLuu', muc}).then(j => {
+   btn.disabled = false; btn.textContent = old;
+   if (mgTake(j)) { m.className = 'imsg ok'; m.textContent = (mgEdit ? 'Đã sửa: ' : 'Đã thêm: ') + muc.ten + ' · ' + vnd(muc.soTien) + '. Tổng hiện tại ' + el('mgTong').textContent + '.'; const sk = el('mgSK').value; mgReset(); el('mgSK').value = sk; el('mgTen').focus(); }
+   else { m.className = 'imsg bad'; m.textContent = (j && j.error && j.error !== 'Thiếu thông tin') ? j.error : 'Apps Script chưa lên bản 3.14 nên chưa lưu được.'; }
+  }).catch(() => { btn.disabled = false; btn.textContent = old; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
+ });
+ el('mgList').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const id = b.closest('.g').dataset.id, it = (MUNG || []).find(x => x.id === id); if (!it) return;
+  if (b.classList.contains('ed')) {
+   mgEdit = id; el('mgTen').value = it.ten; el('mgTien').value = it.soTien.toLocaleString('vi-VN'); el('mgNote').value = it.ghiChu;
+   el('mgMqh').value = it.moiQuanHe; el('mgSK').value = it.suKien;
+   el('mgH').textContent = 'Sửa khách mừng'; el('mgSave').textContent = 'Lưu thay đổi'; el('mgCancel').hidden = false;
+   el('mgF').scrollIntoView({behavior:'smooth', block:'start'}); return;
+  }
+  if (!b.classList.contains('on')) { b.classList.add('on'); b.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { b.classList.remove('on'); b.textContent = 'Xóa'; }, 3500); return; }
+  b.disabled = true; b.textContent = 'Đang xóa…';
+  mgPost({action:'mungXoa', id}).then(j => { if (!mgTake(j)) { b.disabled = false; b.textContent = 'Xóa'; } else { el('mgMsg').className = 'imsg ok'; el('mgMsg').textContent = 'Đã xóa ' + it.ten + '.'; } }).catch(() => { b.disabled = false; b.textContent = 'Xóa'; });
+ });
  // ===== Mã QR =====
  const GOC = 'https://nhatgiang2004.github.io/damcuoi/';
  const LINK = {'2812': GOC, '2412': GOC + 'khac.html', 'c2412': GOC + 'chieu.html'};

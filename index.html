@@ -420,6 +420,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="#6b1a2e"/><rect x="21" y="29" width="22" height="17" rx="3" fill="#e8c36f"/><path d="M25 29v-5a7 7 0 0 1 14 0v5" stroke="#e8c36f" stroke-width="3.5" fill="none"/></svg>
    <h3>Đăng nhập</h3>
    <p>Dành cho gia đình cô dâu chú rể.</p>
+   <input id="lsdt" type="tel" inputmode="tel" autocomplete="username" placeholder="Số điện thoại" aria-label="Số điện thoại">
    <div class="pwbox"><input id="pw" type="password" autocomplete="current-password" placeholder="Mật khẩu" aria-label="Mật khẩu"><button type="button" class="eye" id="eye" aria-label="Hiện mật khẩu" aria-pressed="false"><svg id="eyeOn" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><svg id="eyeOff" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" style="display:none"><path d="M3 3l18 18"/><path d="M10.6 5.1A10.8 10.8 0 0 1 12 5c6.4 0 10 7 10 7a17.6 17.6 0 0 1-3.2 4.1M6.6 6.6C3.8 8.4 2 12 2 12s3.6 7 10 7a9.7 9.7 0 0 0 5.4-1.6"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/></svg></button></div>
    <p class="lerr" id="lerr" role="alert"></p>
    <button class="ab" id="lgo" type="submit">Xem thống kê</button>
@@ -537,6 +538,30 @@ form.login .pwbox input{margin:0;padding-right:54px}
     <p class="imsg" id="mMsg" role="status"></p>
     <button class="ab solid" id="mSave" type="submit">Lưu danh sách</button>
    </form>
+   <section class="evtinfo" id="tkSec" style="display:grid">
+    <h3>Tài khoản đăng nhập <span id="tkBan"></span></h3>
+    <p class="mwarn" id="tkWarn" hidden>Apps Script chưa cập nhật lên bản 3.15 nên chưa dùng được tài khoản số điện thoại. Vui lòng triển khai Code.gs 3.15 (Phiên bản mới).</p>
+    <form id="tkDoi" novalidate style="display:grid;gap:12px;max-width:none;margin:0">
+     <b>Đổi mật khẩu</b>
+     <div class="grid2">
+      <label>Mật khẩu hiện tại<input id="tkCu" type="password" autocomplete="current-password"></label>
+      <label>Mật khẩu mới (ít nhất 6 ký tự)<input id="tkMoi" type="password" autocomplete="new-password"></label>
+      <label>Nhập lại mật khẩu mới<input id="tkMoi2" type="password" autocomplete="new-password"></label>
+     </div>
+     <p class="imsg" id="tkMsg" role="status"></p>
+     <button class="ab solid" id="tkDoiBtn" type="submit">Đổi mật khẩu</button>
+    </form>
+    <b>Các tài khoản được vào trang quản trị</b>
+    <div class="glist" id="tkList"></div>
+    <form id="tkAdd" novalidate style="display:grid;gap:12px;max-width:none;margin:0">
+     <div class="grid2">
+      <label>Số điện thoại người thêm<input id="tkAddSdt" type="tel" inputmode="tel" autocomplete="off"></label>
+      <label>Mật khẩu ban đầu (ít nhất 6 ký tự)<input id="tkAddMk" type="password" autocomplete="new-password"></label>
+     </div>
+     <p class="imsg" id="tkAddMsg" role="status"></p>
+     <button class="ab add" id="tkAddBtn" type="submit">+ Thêm tài khoản</button>
+    </form>
+   </section>
   </div>
  </div>
 </div>
@@ -554,7 +579,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.24'; // phiên bản thiệp
+ const PHIEN_BAN = '3.25'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaO9YmEBbrR_qfdOzEQKb8CUD9b9GlrOIeNaOHcYooF7qvhNX_0FbRiL1OhnMX9ZVF/exec';
@@ -668,7 +693,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
  }
  applyInfo(INFO); applyChung(); setInterval(tick, 1000);
  // Danh sách mối quan hệ lấy từ sheet Moiquanhe; chỉ hiện khi máy chủ hỗ trợ
+ var MQH_LIST = [];
  function fillMQH(ds){
+  MQH_LIST = ds.slice();
   const sel = el('mqh'), cur = sel.value;
   while (sel.options.length > 1) sel.remove(1);
   ds.forEach(x => sel.add(new Option(x, x)));
@@ -751,13 +778,15 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const sdtFix = v => { v = String(v || ''); return /^\d{9}$/.test(v) ? '0' + v : v; };
  const esc = v => String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  let key = '', rows = [], fl = 'all', admSK = SU_KIEN, TT = {}, STATS = {};
- try { key = sessionStorage.getItem('tk') || ''; } catch (e) {}
+ let SDT = '';
+ try { key = sessionStorage.getItem('tk') || ''; SDT = sessionStorage.getItem('tkSdt') || ''; } catch (e) {}
+ if (!SDT) key = '';
  const openAdm = () => { adm.hidden = false; document.body.style.overflow = 'hidden'; if (key) load(); else showLogin(); };
  const closeAdm = () => { adm.hidden = true; document.body.style.overflow = ''; };
- function showLogin(msg){ el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.type = 'password'; el('eyeOn').style.display = ''; el('eyeOff').style.display = 'none'; pw.focus(); }
+ function showLogin(msg){ try { if (!el('lsdt').value) el('lsdt').value = localStorage.getItem('tkSdtCu') || ''; } catch (e) {} el('login').hidden = false; el('dash').hidden = true; el('admActs').hidden = true; lerr.textContent = msg || ''; pw.value = ''; pw.type = 'password'; el('eyeOn').style.display = ''; el('eyeOff').style.display = 'none'; pw.focus(); }
  const oldSrv = j => j && !j.ok && j.error === 'Thiếu thông tin' ? Object.assign({}, j, {error: 'Apps Script đang chạy bản cũ. Vui lòng triển khai Code.gs bản ' + MAY_CHU + ' (Phiên bản mới).'}) : j;
- function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
- function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
+ function callSK(p, sk){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({sdt: SDT, action:'thongke', matKhau:p, suKien:sk})}).then(r => r.json()).then(oldSrv); }
+ function call(p){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({sdt: SDT, action:'thongke', matKhau:p, suKien:admSK})}).then(r => r.json()).then(oldSrv); }
  const EVTS = ['2812', '2412', 'c2412'];
  const TRANG = {'2812': 'trang chính', '2412': 'trang khac.html', 'c2412': 'trang chieu.html'};
  const others = sk => EVTS.filter(x => x !== sk);
@@ -803,7 +832,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    take(cur, j);
   }).catch(() => { if (el('dash').hidden) showLogin('Không kết nối được máy chủ, vui lòng thử lại.'); else el('upd').textContent = 'Không tải được, vui lòng bấm Làm mới.'; });
   others(cur).forEach(o => callSK(key, o).then(j => take(o, j)).catch(() => {}));
-  mgLoad();
+  mgLoad(); tkLoad();
  }
  function donut(){
   const st = STATS[admSK] || {soPhanHoiCo:0, soVang:0, tongKhach:0, tongPhanHoi:0};
@@ -843,12 +872,15 @@ form.login .pwbox input{margin:0;padding-right:54px}
    : '<div class="empty">' + (rows.length ? 'Không có khách phù hợp.' : 'Chưa có khách nào gửi xác nhận.') + '</div>';
  }
  el('login').addEventListener('submit', e => {
-  e.preventDefault(); const p = pw.value; if (!p) { lerr.textContent = 'Vui lòng nhập mật khẩu.'; return; }
+  e.preventDefault(); const p = pw.value, sd = el('lsdt').value.replace(/\D/g, '');
+  if (sd.length < 9) { lerr.textContent = 'Vui lòng nhập số điện thoại.'; el('lsdt').focus(); return; }
+  if (!p) { lerr.textContent = 'Vui lòng nhập mật khẩu.'; return; }
+  SDT = sd;
   lgo.disabled = true; lgo.textContent = 'Đang kiểm tra…';
   const cur = admSK;
   callSK(p, cur).then(j => {
    lgo.disabled = false; lgo.textContent = 'Xem thống kê';
-   if (j && j.ok) { key = p; try { sessionStorage.setItem('tk', p); } catch (e) {} take(cur, j); others(cur).forEach(o => callSK(p, o).then(x => take(o, x)).catch(() => {})); mgLoad(); }
+   if (j && j.ok) { key = p; try { sessionStorage.setItem('tk', p); sessionStorage.setItem('tkSdt', SDT); localStorage.setItem('tkSdtCu', SDT); } catch (e) {} tkLoad(); take(cur, j); others(cur).forEach(o => callSK(p, o).then(x => take(o, x)).catch(() => {})); mgLoad(); }
    else { lerr.textContent = (j && j.error) || 'Mật khẩu không đúng.'; pw.select(); }
   }).catch(() => { lgo.disabled = false; lgo.textContent = 'Xem thống kê'; lerr.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
@@ -861,7 +893,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('admX').addEventListener('click', closeAdm);
  el('lback').addEventListener('click', closeAdm);
  el('admRef').addEventListener('click', load);
- el('admOut').addEventListener('click', () => { key = ''; rows = []; STATS = {}; TT = {}; try { sessionStorage.removeItem('tkData32'); sessionStorage.removeItem('tkTT32'); } catch (e) {} try { sessionStorage.removeItem('tk'); } catch (e) {} showLogin(); });
+ el('admOut').addEventListener('click', () => { key = ''; rows = []; STATS = {}; TT = {}; try { sessionStorage.removeItem('tkData32'); sessionStorage.removeItem('tkTT32'); } catch (e) {} try { sessionStorage.removeItem('tk'); sessionStorage.removeItem('tkSdt'); } catch (e) {} SDT = ''; showLogin(); });
  el('q').addEventListener('input', draw);
  const ddmm = i => { const p = parts(i); return pad(p.d) + '/' + pad(p.m); };
  function tabs(){
@@ -891,7 +923,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (SRV_OK === false) { m.className = 'imsg bad'; m.textContent = 'Apps Script đang chạy bản cũ, chưa lưu để tránh ghi đè nhầm sự kiện khác. Vui lòng cập nhật Apps Script lên ' + MAY_CHU + ' trước.'; return; }
   btn.disabled = true; btn.textContent = 'Đang lưu…';
   const sk = admSK;
-  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuThongTin', matKhau:key, suKien:sk, info})})
+  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({sdt: SDT, action:'luuThongTin', matKhau:key, suKien:sk, info})})
    .then(r => r.json()).then(j => {
     btn.disabled = false; btn.textContent = 'Lưu thông tin';
     if (j && j.ok) { TT[sk] = j.info; tabs(); if (sk === SU_KIEN) applyInfo(j.info); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã cập nhật thông tin mới.'; }
@@ -1047,7 +1079,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('mgQ').addEventListener('click', chon); el('mgSug').addEventListener('click', chon);
  function mgSelects(mqh){
   const sel = el('mgMqh'), cur = sel.value;
-  if (mqh) { while (sel.options.length > 1) sel.remove(1); mqh.forEach(x => sel.add(new Option(x, x))); sel.value = mqh.indexOf(cur) >= 0 ? cur : ''; }
+  mqh = (mqh && mqh.length) ? mqh : MQH_LIST;
+  if (mqh && mqh.length) { while (sel.options.length > 1) sel.remove(1); mqh.forEach(x => sel.add(new Option(x, x))); sel.value = mqh.indexOf(cur) >= 0 ? cur : ''; }
   const sk = el('mgSK'), c2 = sk.value; sk.textContent = '';
   EVTS.forEach(k => sk.add(new Option(tenSK(k), tenSK(k))));
   sk.add(new Option('Không theo buổi nào', ''));
@@ -1077,7 +1110,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('mgWarn').hidden = false; mgSelects(null); mgDraw(); return false; }
   return false;
  }
- function mgPost(body){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({matKhau:key}, body))}).then(r => r.json()); }
+ function mgPost(body){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({sdt: SDT, matKhau:key}, body))}).then(r => r.json()); }
  function mgLoad(){ if (!key) return; mgPost({action:'mungDS'}).then(mgTake).catch(() => {}); }
  function mgReset(){ mgEdit = ''; el('mgF').reset(); el('mgH').textContent = 'Thêm khách mừng'; el('mgSave').textContent = 'Thêm vào sổ'; el('mgCancel').hidden = true; mgSelects(null); }
  el('mgCancel').addEventListener('click', () => { mgReset(); el('mgMsg').textContent = ''; });
@@ -1107,6 +1140,45 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (!b.classList.contains('on')) { b.classList.add('on'); b.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { b.classList.remove('on'); b.textContent = 'Xóa'; }, 3500); return; }
   b.disabled = true; b.textContent = 'Đang xóa…';
   mgPost({action:'mungXoa', id}).then(j => { if (!mgTake(j)) { b.disabled = false; b.textContent = 'Xóa'; } else { el('mgMsg').className = 'imsg ok'; el('mgMsg').textContent = 'Đã xóa ' + it.ten + '.'; } }).catch(() => { b.disabled = false; b.textContent = 'Xóa'; });
+ });
+ // ===== Tài khoản: số điện thoại + mật khẩu =====
+ let TK = [];
+ const tkPost = body => fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({sdt: SDT, matKhau: key}, body))}).then(r => r.json());
+ function tkDraw(){
+  el('tkBan').textContent = SDT ? '· đang đăng nhập ' + SDT : '';
+  el('tkList').innerHTML = TK.length ? TK.map(t => '<div class="g" data-s="' + esc(t.sdt) + '"><div><div class="nm">' + esc(t.sdt) + (t.sdt === SDT ? '<span class="rel">Bạn</span>' : '') + '</div></div>' + (t.sdt === SDT ? '<div></div>' : '<div class="gact"><button type="button" class="del">Xóa</button></div>') + '</div>').join('') : '<div class="empty">Chưa tải được danh sách tài khoản.</div>';
+ }
+ function tkTake(j){
+  if (j && j.ok && Array.isArray(j.ds)) { TK = j.ds; el('tkWarn').hidden = true; tkDraw(); return true; }
+  if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('tkWarn').hidden = false; TK = []; tkDraw(); }
+  return false;
+ }
+ function tkLoad(){ if (!key) return; tkPost({action:'tkDS'}).then(tkTake).catch(() => {}); }
+ el('tkDoi').addEventListener('submit', e => {
+  e.preventDefault(); const m = el('tkMsg'), b = el('tkDoiBtn');
+  const cu = el('tkCu').value, moi = el('tkMoi').value;
+  if (moi.length < 6) { m.className = 'imsg bad'; m.textContent = 'Mật khẩu mới cần ít nhất 6 ký tự.'; return; }
+  if (moi !== el('tkMoi2').value) { m.className = 'imsg bad'; m.textContent = 'Hai lần nhập mật khẩu mới chưa khớp.'; return; }
+  b.disabled = true;
+  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({sdt: SDT, matKhau: cu, action:'doiMatKhau', moi})}).then(r => r.json()).then(j => {
+   b.disabled = false;
+   if (j && j.ok) { key = moi; try { sessionStorage.setItem('tk', moi); } catch (e) {} el('tkDoi').reset(); m.className = 'imsg ok'; m.textContent = 'Đã đổi mật khẩu. Lần sau đăng nhập bằng mật khẩu mới.'; }
+   else { m.className = 'imsg bad'; m.textContent = j && j.error === 'Thiếu thông tin' ? 'Apps Script chưa lên bản 3.15.' : ((j && j.error) || 'Không đổi được, vui lòng thử lại.'); }
+  }).catch(() => { b.disabled = false; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
+ });
+ el('tkAdd').addEventListener('submit', e => {
+  e.preventDefault(); const m = el('tkAddMsg'), b = el('tkAddBtn');
+  const sdtMoi = el('tkAddSdt').value.replace(/\D/g, ''), mkMoi = el('tkAddMk').value;
+  if (sdtMoi.length < 9) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập số điện thoại.'; return; }
+  if (mkMoi.length < 6) { m.className = 'imsg bad'; m.textContent = 'Mật khẩu cần ít nhất 6 ký tự.'; return; }
+  b.disabled = true;
+  tkPost({action:'tkThem', sdtMoi, mkMoi}).then(j => { b.disabled = false; if (tkTake(j)) { el('tkAdd').reset(); m.className = 'imsg ok'; m.textContent = 'Đã thêm tài khoản ' + sdtMoi + '.'; } else { m.className = 'imsg bad'; m.textContent = (j && j.error && j.error !== 'Thiếu thông tin') ? j.error : 'Apps Script chưa lên bản 3.15.'; } })
+   .catch(() => { b.disabled = false; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
+ });
+ el('tkList').addEventListener('click', e => {
+  const b = e.target.closest('button.del'); if (!b) return;
+  if (!b.classList.contains('on')) { b.classList.add('on'); b.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { b.classList.remove('on'); b.textContent = 'Xóa'; }, 3500); return; }
+  b.disabled = true; tkPost({action:'tkXoa', sdtXoa: b.closest('.g').dataset.s}).then(tkTake).catch(() => { b.disabled = false; });
  });
  // ===== Mã QR =====
  const GOC = 'https://nhatgiang2004.github.io/damcuoi/';
@@ -1190,7 +1262,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    chung.anhUrl = u;
   }
   btn.disabled = true; btn.textContent = cData ? 'Đang tải ảnh lên…' : 'Đang lưu…';
-  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuChung', matKhau:key, chung})})
+  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({sdt: SDT, action:'luuChung', matKhau:key, chung})})
    .then(r => r.json()).then(j => {
     btn.disabled = false; btn.textContent = 'Lưu thông tin cô dâu chú rể';
     if (j && j.ok && j.chung) { cData = ''; applyChung(j.chung); fillChung(); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã cập nhật tên, ảnh, album, câu chuyện và màu.'; }
@@ -1204,7 +1276,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const ds = rowsVal();
   if (!ds.length) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập ít nhất một mối quan hệ.'; return; }
   btn.disabled = true; btn.textContent = 'Đang lưu…';
-  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuMoiQuanHe', matKhau:key, ds})})
+  fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({sdt: SDT, action:'luuMoiQuanHe', matKhau:key, ds})})
    .then(r => r.json()).then(j => {
     btn.disabled = false; btn.textContent = 'Lưu danh sách';
     if (j && j.ok && Array.isArray(j.moiQuanHe)) { fillMQH(j.moiQuanHe); setRows(j.moiQuanHe); el('mWarn').hidden = true; m.className = 'imsg ok'; m.textContent = 'Đã lưu vào sheet Moiquanhe. Phiếu đăng ký đã dùng danh sách mới.'; }

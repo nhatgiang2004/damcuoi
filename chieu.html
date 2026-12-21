@@ -98,6 +98,13 @@ form select option{color:#1a0a10;background:#fff}
 .chart.wide{margin-top:14px}
 .album h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,4vw,34px);color:var(--wine);margin:0 0 6px;text-align:center}
 .album p.sub{color:var(--soft);text-align:center;margin:0 0 18px}
+.story h2{font-family:"Playfair Display",Georgia,serif;font-size:clamp(26px,4vw,34px);color:var(--wine);margin:0 0 6px;text-align:center}
+.story .orn{display:block;margin:0 auto 18px;color:var(--accent);text-align:center;letter-spacing:.4em}
+.story .tx{max-width:62ch;margin:0 auto;color:var(--ink);font-size:17px;line-height:1.8}
+.story .tx p{margin:0 0 14px;text-indent:1.4em;text-align:justify}
+.story .tx p:first-child{text-indent:0}
+.story .tx p:first-child::first-letter{font-family:"Playfair Display",Georgia,serif;font-size:3.1em;line-height:.9;float:left;margin:4px 8px 0 0;color:var(--wine)}
+.story .ky{display:block;text-align:right;font-family:"Dancing Script",cursive;font-size:26px;color:var(--wine);margin-top:6px}
 .gview{position:relative;border-radius:18px;overflow:hidden;background:var(--line);aspect-ratio:3/4;max-width:520px;margin:0 auto}
 .gview img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;transition:opacity .35s}
 .gview .gb{position:absolute;top:50%;margin-top:-22px;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.75);color:var(--wine);font-size:24px;line-height:1;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.2)}
@@ -322,6 +329,12 @@ form.login .pwbox input{margin:0;padding-right:54px}
  </div>
 </section>
 
+<section class="card story" id="story" hidden>
+ <h2 id="stT">Câu chuyện tình yêu</h2>
+ <span class="orn" aria-hidden="true">♥ ♥ ♥</span>
+ <div class="tx" id="stX"></div>
+ <span class="ky" id="stK"></span>
+</section>
 <section class="card album" id="album" hidden>
  <h2>Album ảnh cưới</h2>
  <p class="sub">Những khoảnh khắc của chúng tôi</p>
@@ -467,8 +480,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
      <div class="mrows" id="aRows"></div>
      <button class="ab add" id="aAdd" type="button">+ Thêm link ảnh</button>
     </div>
+    <label>Tiêu đề câu chuyện<input id="cStT" maxlength="80" placeholder="Câu chuyện tình yêu"></label>
+    <label>Câu chuyện tình yêu (xuống dòng để tách đoạn, để trống thì thiệp không hiện mục này)<textarea id="cStX" rows="12" maxlength="6000" placeholder="Chúng mình gặp nhau lần đầu vào…"></textarea></label>
+    <p class="hint" id="cStN" style="margin:-6px 0 0;font-size:13px"></p>
     <p class="imsg" id="cMsg" role="status"></p>
-    <button class="ab solid" id="cSave" type="submit">Lưu tên, ảnh, album và màu</button>
+    <button class="ab solid" id="cSave" type="submit">Lưu thông tin cô dâu chú rể</button>
    </form>
    <form class="evtinfo" id="mqhF" novalidate>
     <h3>Mối quan hệ với Gia chủ <span>· sheet Moiquanhe</span></h3>
@@ -496,7 +512,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.22'; // phiên bản thiệp
+ const PHIEN_BAN = '3.23'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxaO9YmEBbrR_qfdOzEQKb8CUD9b9GlrOIeNaOHcYooF7qvhNX_0FbRiL1OhnMX9ZVF/exec';
@@ -516,9 +532,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
  const capTen = (sep) => CHUNG.chuRe + (sep || ' & ') + CHUNG.coDau;
  let LAST_INFO = null;
  function applyChung(c){
-  if (c) { CHUNG = Object.assign({}, CHUNG, c); try { localStorage.setItem('chung', JSON.stringify({chuRe:CHUNG.chuRe, coDau:CHUNG.coDau, anh:CHUNG.anh, mauChinh:CHUNG.mauChinh, mauNhan:CHUNG.mauNhan, album:CHUNG.album || []})); } catch (e) {} }
+  if (c) { CHUNG = Object.assign({}, CHUNG, c); try { localStorage.setItem('chung', JSON.stringify({chuRe:CHUNG.chuRe, coDau:CHUNG.coDau, anh:CHUNG.anh, mauChinh:CHUNG.mauChinh, mauNhan:CHUNG.mauNhan, album:CHUNG.album || [], chuyen:CHUNG.chuyen || '', chuyenTieuDe:CHUNG.chuyenTieuDe || ''})); } catch (e) {} }
   applyMau(CHUNG.mauChinh, CHUNG.mauNhan);
   veAlbum(CHUNG.album);
+  veChuyen();
   el('hChuRe').textContent = CHUNG.chuRe; el('hCoDau').textContent = CHUNG.coDau;
   el('fNames').textContent = capTen(' ♥ ');
   const img = el('hPhoto'), src = CHUNG.anh || 'anh-cuoi.jpg';
@@ -570,6 +587,14 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('lN').addEventListener('click', () => moAnh(aIdx + 1));
  el('lbox').addEventListener('click', e => { if (e.target === el('lbox')) el('lbox').hidden = true; });
  document.addEventListener('keydown', e => { if (el('lbox').hidden) return; if (e.key === 'Escape') el('lbox').hidden = true; if (e.key === 'ArrowLeft') moAnh(aIdx - 1); if (e.key === 'ArrowRight') moAnh(aIdx + 1); });
+ function veChuyen(){
+  const t = String(CHUNG.chuyen || '').trim();
+  el('story').hidden = !t;
+  el('stT').textContent = CHUNG.chuyenTieuDe || 'Câu chuyện tình yêu';
+  const x = el('stX'); x.textContent = '';
+  t.split(/\n+/).map(v => v.trim()).filter(Boolean).forEach(v => { const pg = document.createElement('p'); pg.textContent = v; x.appendChild(pg); });
+  el('stK').textContent = capTen(' & ');
+ }
  function TT_LOADED(){ try { return Object.keys(TT).length > 0; } catch (e) { return false; } }
  function applyInfo(info){
   LAST_INFO = info;
@@ -963,6 +988,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('cUrl').value = CHUNG.anh && !/drive\.google\.com\/thumbnail/.test(CHUNG.anh) ? CHUNG.anh : '';
   el('cPrev').src = CHUNG.anh || 'anh-cuoi.jpg';
   aSetRows(CHUNG.album || []);
+  el('cStT').value = CHUNG.chuyenTieuDe || ''; el('cStX').value = CHUNG.chuyen || ''; demChu();
   if (isHex(CHUNG.mauChinh)) el('cMau1').value = CHUNG.mauChinh;
   if (isHex(CHUNG.mauNhan)) el('cMau2').value = CHUNG.mauNhan;
  }
@@ -980,6 +1006,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
   d.append(i, x); return d;
  }
  function aSetRows(ds){ const box = el('aRows'); box.textContent = ''; (ds.length ? ds : ['']).forEach(v => box.appendChild(aRow(v))); }
+ const demChu = () => { const n = el('cStX').value.length; el('cStN').textContent = n ? n + ' / 6000 ký tự' : ''; };
+ el('cStX').addEventListener('input', demChu);
  el('aAdd').addEventListener('click', () => { const d = aRow(''); el('aRows').appendChild(d); d.querySelector('input').focus(); });
  // Thu nhỏ ảnh còn cạnh dài 1600px, nén JPEG để gửi nhanh
  function takeImage(file){
@@ -992,7 +1020,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    cv.getContext('2d').drawImage(im, 0, 0, cv.width, cv.height);
    cData = cv.toDataURL('image/jpeg', 0.85); URL.revokeObjectURL(url);
    el('cPrev').src = cData; el('cUrl').value = '';
-   m.className = 'imsg ok'; m.textContent = 'Đã nhận ảnh. Bấm "Lưu tên, ảnh, album và màu" để đưa lên thiệp.';
+   m.className = 'imsg ok'; m.textContent = 'Đã nhận ảnh. Bấm "Lưu thông tin cô dâu chú rể" để đưa lên thiệp.';
   };
   im.onerror = () => { URL.revokeObjectURL(url); m.className = 'imsg bad'; m.textContent = 'Không đọc được ảnh này, vui lòng thử ảnh khác.'; };
   im.src = url;
@@ -1017,7 +1045,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const album = [...el('aRows').querySelectorAll('input')].map(i => anhLink(i.value)).filter(Boolean);
   const sai = album.find(u => !/^https:\/\//.test(u));
   if (sai) { m.className = 'imsg bad'; m.textContent = 'Link ảnh trong album phải bắt đầu bằng https://'; return; }
-  const chung = {chuRe: el('cChuRe').value.trim(), coDau: el('cCoDau').value.trim(), mauChinh: el('cMau1').value, mauNhan: el('cMau2').value, album};
+  const chung = {chuRe: el('cChuRe').value.trim(), coDau: el('cCoDau').value.trim(), mauChinh: el('cMau1').value, mauNhan: el('cMau2').value, album, chuyen: el('cStX').value.trim(), chuyenTieuDe: el('cStT').value.trim()};
   if (!chung.chuRe || !chung.coDau) { m.className = 'imsg bad'; m.textContent = 'Vui lòng nhập đủ tên chú rể và cô dâu.'; return; }
   const u = el('cUrl').value.trim();
   if (cData) chung.anhData = cData;
@@ -1028,11 +1056,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
   btn.disabled = true; btn.textContent = cData ? 'Đang tải ảnh lên…' : 'Đang lưu…';
   fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify({action:'luuChung', matKhau:key, chung})})
    .then(r => r.json()).then(j => {
-    btn.disabled = false; btn.textContent = 'Lưu tên, ảnh, album và màu';
-    if (j && j.ok && j.chung) { cData = ''; applyChung(j.chung); fillChung(); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã dùng tên, ảnh, album và màu mới.'; }
+    btn.disabled = false; btn.textContent = 'Lưu thông tin cô dâu chú rể';
+    if (j && j.ok && j.chung) { cData = ''; applyChung(j.chung); fillChung(); m.className = 'imsg ok'; m.textContent = 'Đã lưu. Thiệp đã cập nhật tên, ảnh, album, câu chuyện và màu.'; }
     else if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('cWarn').hidden = false; m.className = 'imsg bad'; m.textContent = 'Apps Script đang chạy bản cũ nên chưa lưu được. Vui lòng triển khai Code.gs 3.11 (Phiên bản mới).'; }
     else { m.className = 'imsg bad'; m.textContent = (j && j.error) || 'Không lưu được, vui lòng thử lại.'; }
-   }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu tên, ảnh, album và màu'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
+   }).catch(() => { btn.disabled = false; btn.textContent = 'Lưu thông tin cô dâu chú rể'; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });
  el('mqhF').addEventListener('submit', e => {
   e.preventDefault();

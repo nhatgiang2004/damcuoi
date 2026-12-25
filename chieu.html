@@ -495,6 +495,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
      <fieldset class="seg" id="mgHT"><legend>Hình thức mừng</legend><label><input type="radio" name="mgHT" value="Tiền mặt" checked><span>💵 Tiền mặt</span></label><label><input type="radio" name="mgHT" value="Chuyển khoản"><span>🏦 Chuyển khoản</span></label></fieldset>
      <label>Ghi chú (không bắt buộc)<input id="mgNote" maxlength="300" placeholder="Ví dụ: kèm quà, gửi qua chuyển khoản…"></label>
      <datalist id="mgNames"></datalist>
+     <p class="hint" id="mgKMWarn" hidden></p>
      <p class="imsg" id="mgMsg" role="status"></p>
      <div class="mgbtns"><button class="ab solid" id="mgSave" type="submit">Thêm vào sổ</button><button class="ab add" id="mgCancel" type="button" hidden>Hủy sửa</button></div>
     </form>
@@ -607,7 +608,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.27'; // phiên bản thiệp
+ const PHIEN_BAN = '3.28'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbw3wVFCxskoc8TX4iRsrlMS0SVZZAi5N6reiD4XItcX4p54M88R79aTiYdwQqPSA9hI/exec';
@@ -1102,7 +1103,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  }
  el('admXls').addEventListener('click', xuatExcel);
  // ===== Sổ tiền mừng =====
- let MUNG = null, mgEdit = '';
+ let MUNG = null, mgEdit = '', KM = null;
  const htOf = m => m.hinhThuc === 'Chuyển khoản' ? 'Chuyển khoản' : 'Tiền mặt';
  const htGet = () => (document.querySelector('input[name=mgHT]:checked') || {}).value || 'Tiền mặt';
  const htSet = v => { for (const r of document.querySelectorAll('input[name=mgHT]')) r.checked = r.value === (v === 'Chuyển khoản' ? v : 'Tiền mặt'); };
@@ -1136,9 +1137,9 @@ form.login .pwbox input{margin:0;padding-right:54px}
   if (sk.dataset.init && [...sk.options].some(o => o.value === c2)) sk.value = c2; else { sk.value = tenSK(admSK); if (!mgEdit) mgApLai(); }
   sk.dataset.init = 1;
   if (!cur && !mgEdit && MG_LAST.mqh && [...sel.options].some(o => o.value === MG_LAST.mqh)) sel.value = MG_LAST.mqh;
-  // gợi ý tên từ danh sách khách đã đăng ký
-  const names = new Set(); EVTS.forEach(k => ((STATS[k] || {}).ds || []).forEach(r => names.add(r.ten)));
-  el('mgNames').innerHTML = [...names].slice(0, 500).map(n => '<option value="' + esc(n) + '">').join('');
+  // gợi ý tên: lấy từ sheet KHACHMUNG (máy chủ 3.17 trở lên)
+  el('mgNames').innerHTML = (Array.isArray(KM) ? KM : []).slice(0, 3000).map(x => '<option value="' + esc(x.ten) + '"' + (x.mqh ? ' label="' + esc(x.mqh) + '"' : '') + '>').join('');
+  el('mgKMWarn').hidden = MUNG === null || Array.isArray(KM); el('mgKMWarn').textContent = KM === undefined ? 'Gợi ý tên khách lấy từ sheet KHACHMUNG cần Apps Script bản 3.17. Vui lòng triển khai Code.gs 3.17 (Phiên bản mới).' : 'Chưa thấy sheet KHACHMUNG trong file Google Sheet nên chưa có gợi ý tên khách.';
  }
  function mgDraw(){
   const ds = MUNG || [], tong = ds.reduce((a, x) => a + x.soTien, 0);
@@ -1160,7 +1161,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('mgDem').textContent = list.length ? '(' + list.length + ')' : ''; fit10('mgList');
  }
  function mgTake(j){
-  if (j && j.ok && Array.isArray(j.ds)) { MUNG = j.ds; el('mgWarn').hidden = true; el('mgHTWarn').hidden = !!j.phienBan && Number(j.phienBan) >= 3.16; mgSelects(j.moiQuanHe); mgDraw(); return true; }
+  if (j && j.ok && Array.isArray(j.ds)) { MUNG = j.ds; KM = j.khachMung; el('mgWarn').hidden = true; el('mgHTWarn').hidden = !!j.phienBan && Number(j.phienBan) >= 3.16; mgSelects(j.moiQuanHe); mgDraw(); return true; }
   if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('mgWarn').hidden = false; mgSelects(null); mgDraw(); return false; }
   return false;
  }
@@ -1169,6 +1170,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
  function mgReset(){ mgEdit = ''; el('mgF').reset(); htSet(MG_LAST.ht); el('mgH').textContent = 'Thêm khách mừng'; el('mgSave').textContent = 'Thêm vào sổ'; el('mgCancel').hidden = true; mgSelects(null); }
  el('mgCancel').addEventListener('click', () => { mgReset(); el('mgMsg').textContent = ''; });
  el('mgFind').addEventListener('input', mgDraw);
+ // chọn tên có sẵn trong KHACHMUNG thì tự điền mối quan hệ (nếu sheet có cột đó)
+ el('mgTen').addEventListener('change', () => { if (!Array.isArray(KM)) return; const t = el('mgTen').value.trim().toLowerCase(), k = KM.find(x => x.ten.toLowerCase() === t); if (!k || !k.mqh) return; const sel = el('mgMqh'), o = [...sel.options].find(o => o.value.toLowerCase() === k.mqh.toLowerCase()); if (o) sel.value = o.value; });
  el('mgF').addEventListener('submit', e => {
   e.preventDefault();
   const m = el('mgMsg'), btn = el('mgSave');

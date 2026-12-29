@@ -616,7 +616,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.33'; // phiên bản thiệp
+ const PHIEN_BAN = '3.34'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzMHHt9rz6UOPhYR_H2Ozy7MBrDaA8x7xD5eCzlhjNYuAMAzDvqmrLsoZd9OolFMggw/exec';
@@ -1115,6 +1115,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
  el('admXls').addEventListener('click', xuatExcel);
  // ===== Sổ tiền mừng =====
  let MUNG = null, mgEdit = '', KM = null, MG_NHOM = [];
+ // Gộp nhóm: các nhóm bắt đầu bằng "Bưu điện" (tỉnh, huyện, Thiệu hoá, Thành phố, cũ…) tính là Đồng nghiệp
+ const gopNhom = v => { v = String(v || '').trim(); return /^bưu điện/i.test(v) ? 'Đồng nghiệp' : v; };
  const htOf = m => m.hinhThuc === 'Chuyển khoản' ? 'Chuyển khoản' : 'Tiền mặt';
  const htGet = () => (document.querySelector('input[name=mgHT]:checked') || {}).value || 'Tiền mặt';
  const htSet = v => { for (const r of document.querySelectorAll('input[name=mgHT]')) r.checked = r.value === (v === 'Chuyển khoản' ? v : 'Tiền mặt'); };
@@ -1179,7 +1181,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   el('mgDem').textContent = list.length ? '(' + list.length + ')' : ''; fit10('mgList');
  }
  function mgTake(j){
-  if (j && j.ok && Array.isArray(j.ds)) { MUNG = j.ds; KM = j.khachMung; el('mgWarn').hidden = true; el('mgHTWarn').hidden = !!j.phienBan && Number(j.phienBan) >= 3.16; mgSelects(j.moiQuanHe); mgDraw(); return true; }
+  if (j && j.ok && Array.isArray(j.ds)) { MUNG = j.ds.map(m => Object.assign(m, {moiQuanHe: gopNhom(m.moiQuanHe)})); KM = Array.isArray(j.khachMung) ? j.khachMung.map(k => ({ten: k.ten, mqh: gopNhom(k.mqh)})) : j.khachMung; el('mgWarn').hidden = true; el('mgHTWarn').hidden = !!j.phienBan && Number(j.phienBan) >= 3.16; mgSelects(j.moiQuanHe); mgDraw(); return true; }
   if (j && (j.ok || j.error === 'Thiếu thông tin')) { el('mgWarn').hidden = false; mgSelects(null); mgDraw(); return false; }
   return false;
  }

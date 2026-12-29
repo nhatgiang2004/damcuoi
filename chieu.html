@@ -246,6 +246,9 @@ form.login input::placeholder{color:#8a6b72}
 .g.mgr .gact{grid-column:auto;justify-content:flex-end;align-self:start;flex-wrap:nowrap}
 .g.mgr .gact button{min-height:32px;padding:2px 10px}
 .g.mgr .money{align-self:start}
+.mgh{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:10px;padding:8px 18px;font-size:14px;font-weight:700;color:var(--wine);background:light-dark(#f7e6dc,#3a2026);border-top:1px solid var(--line)}
+.mgh+.g{border-top:0}
+.g .stt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;margin-right:8px;border-radius:999px;background:rgba(128,128,128,.14);font-size:12px;font-weight:700;color:var(--soft);vertical-align:middle}
 .g .ht.ck{background:rgba(40,90,170,.13);color:#2a5aa8}
 .gbox{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
 .gbox .glist{box-shadow:none;border-radius:0;overflow-y:auto;overscroll-behavior:contain}
@@ -508,7 +511,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
     </div>
     <section class="chart wide"><h4>Theo hình thức</h4><p class="sub">Tiền mặt và chuyển khoản</p><div class="hb" id="mgC3"></div></section>
     <div class="tools"><input id="mgFind" type="search" placeholder="Tìm theo tên, mối quan hệ, ghi chú" aria-label="Tìm trong sổ tiền mừng"></div>
-    <div class="gbox"><div class="ghead"><span>Khách mừng <span class="gcnt" id="mgDem"></span></span><span>Số tiền</span></div><div class="glist" id="mgList"></div></div>
+    <div class="gbox"><div class="ghead"><span>STT · Khách mừng theo nhóm <span class="gcnt" id="mgDem"></span></span><span>Số tiền</span></div><div class="glist" id="mgList"></div></div>
    </section>
    <form class="evtinfo" id="infoF" novalidate>
     <h3>Thông tin sự kiện <span id="infoTag"></span></h3>
@@ -611,7 +614,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.30'; // phiên bản thiệp
+ const PHIEN_BAN = '3.31'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzMHHt9rz6UOPhYR_H2Ozy7MBrDaA8x7xD5eCzlhjNYuAMAzDvqmrLsoZd9OolFMggw/exec';
@@ -897,8 +900,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
  }
  function fit10(id){
   const L = el(id); if (!L) return; L.style.maxHeight = '';
-  const c = L.children; if (c.length <= 10 || !L.offsetParent) return;
-  let h = 0; for (let i = 0; i < 10; i++) h += c[i].offsetHeight;
+  const c = [...L.children]; if (c.filter(x => x.classList.contains('g')).length <= 10 || !L.offsetParent) return;
+  let h = 0, n = 0; for (const x of c) { if (n >= 10) break; h += x.offsetHeight; if (x.classList.contains('g')) n++; }
   L.style.maxHeight = h + 'px';
  }
  addEventListener('resize', () => { fit10('glist'); fit10('mgList'); });
@@ -1158,8 +1161,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const ds3 = ds.map(m => Object.assign({}, m, {ht3: htOf(m)})); { const g = {}; ds3.forEach(m => { g[m.ht3] = g[m.ht3] || {t: 0, n: 0}; g[m.ht3].t += m.soTien; g[m.ht3].n++; }); const ks = Object.keys(g).sort((a, b) => g[b].t - g[a].t), mx = Math.max(1, ...ks.map(k => g[k].t)); el('mgC3').innerHTML = ks.length ? ks.map(k => '<div class="r"><span>' + esc(k) + '</span><span><b>' + vnd(g[k].t) + '</b> · ' + g[k].n + ' khách</span><div class="bar"><i style="width:' + (g[k].t / mx * 100) + '%"></i></div></div>').join('') : '<p class="empty-c">Chưa có dữ liệu.</p>'; }
   const q = el('mgFind').value.trim().toLowerCase();
   const list = ds.filter(m => !q || (m.ten + ' ' + m.moiQuanHe + ' ' + m.ghiChu + ' ' + m.suKien + ' ' + htOf(m)).toLowerCase().includes(q));
-  el('mgList').innerHTML = list.length ? list.map(m => '<div class="g mgr" data-id="' + esc(m.id) + '"><div class="nm">' + esc(m.ten) + (m.moiQuanHe ? '<span class="rel">' + esc(m.moiQuanHe) + '</span>' : '') + '<span class="ht' + (htOf(m) === 'Chuyển khoản' ? ' ck' : '') + '">' + htOf(m) + '</span></div>' +
-   '<div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div><div class="money">' + vnd(m.soTien) + '</div></div>').join('')
+  // phân nhóm theo mối quan hệ (thứ tự theo danh sách Mối quan hệ), đánh số thứ tự trong từng nhóm
+  const g = {}; list.forEach(m => { const k = m.moiQuanHe || 'Chưa chọn'; (g[k] = g[k] || []).push(m); });
+  const tt = MQH_LIST || [], ks = Object.keys(g).sort((a, b) => { const ia = tt.indexOf(a), ib = tt.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, 'vi'); });
+  el('mgList').innerHTML = list.length ? ks.map(k => '<div class="mgh"><span>' + esc(k) + ' · ' + g[k].length + ' khách</span><b>' + vnd(g[k].reduce((a, x) => a + x.soTien, 0)) + '</b></div>' + g[k].map((m, i) => '<div class="g mgr" data-id="' + esc(m.id) + '"><div class="nm"><span class="stt">' + (i + 1) + '</span>' + esc(m.ten) + '<span class="ht' + (htOf(m) === 'Chuyển khoản' ? ' ck' : '') + '">' + htOf(m) + '</span></div>' +
+   '<div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div><div class="money">' + vnd(m.soTien) + '</div></div>').join('')).join('')
    : '<div class="empty">' + (ds.length ? 'Không có khách phù hợp.' : 'Chưa có khách mừng nào. Nhập ở khung phía trên.') + '</div>';
   el('mgDem').textContent = list.length ? '(' + list.length + ')' : ''; fit10('mgList');
  }

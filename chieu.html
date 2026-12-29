@@ -614,7 +614,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = 'c2412';
- const PHIEN_BAN = '3.31'; // phiên bản thiệp
+ const PHIEN_BAN = '3.32'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzMHHt9rz6UOPhYR_H2Ozy7MBrDaA8x7xD5eCzlhjNYuAMAzDvqmrLsoZd9OolFMggw/exec';
@@ -899,10 +899,13 @@ form.login .pwbox input{margin:0;padding-right:54px}
    : '<p class="empty-c">Chưa có dữ liệu.</p>';
  }
  function fit10(id){
+  // khung cuộn: cao bằng 10 khách nhưng không vượt quá ~70% chiều cao màn hình, để tiêu đề luôn nhìn thấy
   const L = el(id); if (!L) return; L.style.maxHeight = '';
-  const c = [...L.children]; if (c.filter(x => x.classList.contains('g')).length <= 10 || !L.offsetParent) return;
-  let h = 0, n = 0; for (const x of c) { if (n >= 10) break; h += x.offsetHeight; if (x.classList.contains('g')) n++; }
-  L.style.maxHeight = h + 'px';
+  if (!L.offsetParent) return;
+  const c = [...L.children]; let h = 0, n = 0;
+  for (const x of c) { if (n >= 10) break; h += x.offsetHeight; if (x.classList.contains('g')) n++; }
+  h = Math.min(h, Math.max(320, Math.round(innerHeight * 0.7)));
+  if (L.scrollHeight > h + 2) L.style.maxHeight = h + 'px';
  }
  addEventListener('resize', () => { fit10('glist'); fit10('mgList'); });
  el('mtab').addEventListener('click', e => {

@@ -608,7 +608,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.28'; // phiên bản thiệp
+ const PHIEN_BAN = '3.29'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx44hUiSrvG3MFHfvrqFmFAAZ7VMjp1zo119Qr81Ij502rQWZDninxX7SuOjs_fQeQI/exec';
@@ -1181,7 +1181,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
   btn.disabled = true; const old = btn.textContent; btn.textContent = 'Đang lưu…';
   mgPost({action:'mungLuu', muc}).then(j => {
    btn.disabled = false; btn.textContent = old;
-   if (mgTake(j)) { m.className = 'imsg ok'; m.textContent = (mgEdit ? 'Đã sửa: ' : 'Đã thêm: ') + muc.ten + ' · ' + vnd(muc.soTien) + '. Tổng hiện tại ' + el('mgTong').textContent + '.'; mgNho(); mgReset(); mgApLai(); el('mgTen').focus(); }
+   if (mgTake(j)) { m.className = 'imsg ok'; m.textContent = (mgEdit ? 'Đã sửa: ' : 'Đã thêm: ') + muc.ten + ' · ' + vnd(muc.soTien) + '. Tổng hiện tại ' + el('mgTong').textContent + '.';
+    const luu = mgEdit ? j.ds.find(x => x.id === mgEdit) : j.ds[0];
+    if (luu && luu.hinhThuc !== muc.hinhThuc) { m.className = 'imsg bad'; m.textContent = 'Đã lưu ' + muc.ten + ' nhưng máy chủ CHƯA ghi nhận hình thức "' + muc.hinhThuc + '" vì Apps Script đang chạy bản ' + (j.phienBan || 'cũ hơn 3.16') + '. Vui lòng triển khai Code.gs mới nhất (Phiên bản mới) rồi sửa lại.'; }
+    mgNho(); mgReset(); mgApLai(); el('mgTen').focus(); }
    else { m.className = 'imsg bad'; m.textContent = (j && j.error && j.error !== 'Thiếu thông tin') ? j.error : 'Apps Script chưa lên bản 3.14 nên chưa lưu được.'; }
   }).catch(() => { btn.disabled = false; btn.textContent = old; m.className = 'imsg bad'; m.textContent = 'Không kết nối được máy chủ, vui lòng thử lại.'; });
  });

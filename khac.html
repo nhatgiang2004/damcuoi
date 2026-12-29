@@ -243,6 +243,9 @@ form.login input::placeholder{color:#8a6b72}
 .seg input:checked+span{background:var(--wineBg);border-color:var(--wineBg);color:#fff}
 .seg input:focus-visible+span{outline:2px solid var(--wine);outline-offset:2px}
 .g .ht{display:inline-block;font-size:12px;font-weight:600;border-radius:999px;padding:1px 8px;margin-left:6px;vertical-align:middle;background:rgba(46,125,90,.14);color:#2e7d5a}
+.g.mgr .gact{grid-column:auto;justify-content:flex-end;align-self:start;flex-wrap:nowrap}
+.g.mgr .gact button{min-height:32px;padding:2px 10px}
+.g.mgr .money{align-self:start}
 .g .ht.ck{background:rgba(40,90,170,.13);color:#2a5aa8}
 .gbox{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
 .gbox .glist{box-shadow:none;border-radius:0;overflow-y:auto;overscroll-behavior:contain}
@@ -608,10 +611,10 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2412';
- const PHIEN_BAN = '3.29'; // phiên bản thiệp
+ const PHIEN_BAN = '3.30'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
- const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbx44hUiSrvG3MFHfvrqFmFAAZ7VMjp1zo119Qr81Ij502rQWZDninxX7SuOjs_fQeQI/exec';
+ const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzMHHt9rz6UOPhYR_H2Ozy7MBrDaA8x7xD5eCzlhjNYuAMAzDvqmrLsoZd9OolFMggw/exec';
  const el = id => document.getElementById(id);
  const pad = n => String(n).padStart(2, '0');
  const THU = ['Chủ Nhật','Thứ Hai','Thứ Ba','Thứ Tư','Thứ Năm','Thứ Sáu','Thứ Bảy'];
@@ -1155,8 +1158,8 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const ds3 = ds.map(m => Object.assign({}, m, {ht3: htOf(m)})); { const g = {}; ds3.forEach(m => { g[m.ht3] = g[m.ht3] || {t: 0, n: 0}; g[m.ht3].t += m.soTien; g[m.ht3].n++; }); const ks = Object.keys(g).sort((a, b) => g[b].t - g[a].t), mx = Math.max(1, ...ks.map(k => g[k].t)); el('mgC3').innerHTML = ks.length ? ks.map(k => '<div class="r"><span>' + esc(k) + '</span><span><b>' + vnd(g[k].t) + '</b> · ' + g[k].n + ' khách</span><div class="bar"><i style="width:' + (g[k].t / mx * 100) + '%"></i></div></div>').join('') : '<p class="empty-c">Chưa có dữ liệu.</p>'; }
   const q = el('mgFind').value.trim().toLowerCase();
   const list = ds.filter(m => !q || (m.ten + ' ' + m.moiQuanHe + ' ' + m.ghiChu + ' ' + m.suKien + ' ' + htOf(m)).toLowerCase().includes(q));
-  el('mgList').innerHTML = list.length ? list.map(m => '<div class="g" data-id="' + esc(m.id) + '"><div><div class="nm">' + esc(m.ten) + (m.moiQuanHe ? '<span class="rel">' + esc(m.moiQuanHe) + '</span>' : '') + '<span class="ht' + (htOf(m) === 'Chuyển khoản' ? ' ck' : '') + '">' + htOf(m) + '</span></div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div></div>' +
-   '<div class="money">' + vnd(m.soTien) + '</div><div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div></div>').join('')
+  el('mgList').innerHTML = list.length ? list.map(m => '<div class="g mgr" data-id="' + esc(m.id) + '"><div class="nm">' + esc(m.ten) + (m.moiQuanHe ? '<span class="rel">' + esc(m.moiQuanHe) + '</span>' : '') + '<span class="ht' + (htOf(m) === 'Chuyển khoản' ? ' ck' : '') + '">' + htOf(m) + '</span></div>' +
+   '<div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div><div class="money">' + vnd(m.soTien) + '</div></div>').join('')
    : '<div class="empty">' + (ds.length ? 'Không có khách phù hợp.' : 'Chưa có khách mừng nào. Nhập ở khung phía trên.') + '</div>';
   el('mgDem').textContent = list.length ? '(' + list.length + ')' : ''; fit10('mgList');
  }
@@ -1197,7 +1200,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
    el('mgH').textContent = 'Sửa khách mừng'; el('mgSave').textContent = 'Lưu thay đổi'; el('mgCancel').hidden = false;
    el('mgF').scrollIntoView({behavior:'smooth', block:'start'}); return;
   }
-  if (!b.classList.contains('on')) { b.classList.add('on'); b.textContent = 'Bấm lần nữa để xóa'; setTimeout(() => { b.classList.remove('on'); b.textContent = 'Xóa'; }, 3500); return; }
+  if (!b.classList.contains('on')) { b.classList.add('on'); b.textContent = 'Xóa?'; setTimeout(() => { b.classList.remove('on'); b.textContent = 'Xóa'; }, 3500); return; }
   b.disabled = true; b.textContent = 'Đang xóa…';
   mgPost({action:'mungXoa', id}).then(j => { if (!mgTake(j)) { b.disabled = false; b.textContent = 'Xóa'; } else { el('mgMsg').className = 'imsg ok'; el('mgMsg').textContent = 'Đã xóa ' + it.ten + '.'; } }).catch(() => { b.disabled = false; b.textContent = 'Xóa'; });
  });

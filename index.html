@@ -249,6 +249,8 @@ form.login input::placeholder{color:#8a6b72}
 .mgh{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;gap:10px;padding:8px 18px;font-size:14px;font-weight:700;color:var(--wine);background:light-dark(#f7e6dc,#3a2026);border-top:1px solid var(--line)}
 .mgh+.g{border-top:0}
 .g .stt{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;margin-right:8px;border-radius:999px;background:rgba(128,128,128,.14);font-size:12px;font-weight:700;color:var(--soft);vertical-align:middle}
+.mgpick{display:flex;margin-top:8px;font-weight:400}
+.mgpick>span{font-size:13px;color:#a3324f;font-weight:600;align-self:center;width:100%}
 .g .ht.ck{background:rgba(40,90,170,.13);color:#2a5aa8}
 .gbox{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 10px 30px -18px rgba(60,10,25,.45)}
 .gbox .glist{box-shadow:none;border-radius:0;overflow-y:auto;overscroll-behavior:contain}
@@ -491,7 +493,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
     <form class="evtinfo" id="mgF" novalidate>
      <h3 id="mgH">Thêm khách mừng</h3>
      <div class="grid2">
-      <label>Họ và tên khách<input id="mgTen" maxlength="100" list="mgNames" placeholder="Ví dụ: Gia đình anh Lực" autocomplete="off"></label>
+      <label>Họ và tên khách<input id="mgTen" maxlength="100" list="mgNames" placeholder="Ví dụ: Gia đình anh Lực" autocomplete="off"><span class="qchips mgpick" id="mgPick" hidden></span></label>
       <label>Số tiền mừng (đồng)<input id="mgTien" inputmode="numeric" maxlength="16" placeholder="Ví dụ: 500.000"></label>
       <label>Mối quan hệ<select id="mgMqh"><option value="">Chọn mối quan hệ</option></select></label>
       <label>Sự kiện<select id="mgSK"></select></label>
@@ -614,7 +616,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
 {
  // Sự kiện của trang này ('2812' = 28/12, '2412' = 26/12, 'c2412' = chiều 24/12)
  const SU_KIEN = '2812';
- const PHIEN_BAN = '3.32'; // phiên bản thiệp
+ const PHIEN_BAN = '3.33'; // phiên bản thiệp
  const MAY_CHU = '3.10';   // phiên bản Apps Script cần có
  // Link ứng dụng web Apps Script (kết thúc bằng /exec)
  const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzMHHt9rz6UOPhYR_H2Ozy7MBrDaA8x7xD5eCzlhjNYuAMAzDvqmrLsoZd9OolFMggw/exec';
@@ -1112,7 +1114,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
  }
  el('admXls').addEventListener('click', xuatExcel);
  // ===== Sổ tiền mừng =====
- let MUNG = null, mgEdit = '', KM = null;
+ let MUNG = null, mgEdit = '', KM = null, MG_NHOM = [];
  const htOf = m => m.hinhThuc === 'Chuyển khoản' ? 'Chuyển khoản' : 'Tiền mặt';
  const htGet = () => (document.querySelector('input[name=mgHT]:checked') || {}).value || 'Tiền mặt';
  const htSet = v => { for (const r of document.querySelectorAll('input[name=mgHT]')) r.checked = r.value === (v === 'Chuyển khoản' ? v : 'Tiền mặt'); };
@@ -1139,7 +1141,11 @@ form.login .pwbox input{margin:0;padding-right:54px}
  function mgSelects(mqh){
   const sel = el('mgMqh'), cur = sel.value;
   mqh = (mqh && mqh.length) ? mqh : MQH_LIST;
-  if (mqh && mqh.length) { while (sel.options.length > 1) sel.remove(1); mqh.forEach(x => sel.add(new Option(x, x))); sel.value = mqh.indexOf(cur) >= 0 ? cur : ''; }
+  // chỉ trong sổ tiền mừng: thêm các nhóm có trong sheet KHACHMUNG và trong sổ (không đổi danh sách trên phiếu đăng ký của khách)
+  const ds = []; const them = x => { x = String(x || '').trim(); if (x && !ds.some(y => y.toLowerCase() === x.toLowerCase())) ds.push(x); };
+  (mqh || []).forEach(them); (Array.isArray(KM) ? KM : []).forEach(k => them(k.mqh)); (MUNG || []).forEach(m => them(m.moiQuanHe));
+  MG_NHOM = ds;
+  if (ds.length) { while (sel.options.length > 1) sel.remove(1); ds.forEach(x => sel.add(new Option(x, x))); sel.value = ds.indexOf(cur) >= 0 ? cur : ''; }
   const sk = el('mgSK'), c2 = sk.value; sk.textContent = '';
   EVTS.forEach(k => sk.add(new Option(tenSK(k), tenSK(k))));
   sk.add(new Option('Không theo buổi nào', ''));
@@ -1166,7 +1172,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const list = ds.filter(m => !q || (m.ten + ' ' + m.moiQuanHe + ' ' + m.ghiChu + ' ' + m.suKien + ' ' + htOf(m)).toLowerCase().includes(q));
   // phân nhóm theo mối quan hệ (thứ tự theo danh sách Mối quan hệ), đánh số thứ tự trong từng nhóm
   const g = {}; list.forEach(m => { const k = m.moiQuanHe || 'Chưa chọn'; (g[k] = g[k] || []).push(m); });
-  const tt = MQH_LIST || [], ks = Object.keys(g).sort((a, b) => { const ia = tt.indexOf(a), ib = tt.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, 'vi'); });
+  const tt = MG_NHOM.length ? MG_NHOM : (MQH_LIST || []), ks = Object.keys(g).sort((a, b) => { const ia = tt.indexOf(a), ib = tt.indexOf(b); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib) || a.localeCompare(b, 'vi'); });
   el('mgList').innerHTML = list.length ? ks.map(k => '<div class="mgh"><span>' + esc(k) + ' · ' + g[k].length + ' khách</span><b>' + vnd(g[k].reduce((a, x) => a + x.soTien, 0)) + '</b></div>' + g[k].map((m, i) => '<div class="g mgr" data-id="' + esc(m.id) + '"><div class="nm"><span class="stt">' + (i + 1) + '</span>' + esc(m.ten) + '<span class="ht' + (htOf(m) === 'Chuyển khoản' ? ' ck' : '') + '">' + htOf(m) + '</span></div>' +
    '<div class="gact"><button type="button" class="ed">Sửa</button><button type="button" class="del">Xóa</button></div><div class="meta">' + [m.suKien, m.thoiGian, m.ghiChu].filter(Boolean).map(esc).join(' · ') + '</div><div class="money">' + vnd(m.soTien) + '</div></div>').join('')).join('')
    : '<div class="empty">' + (ds.length ? 'Không có khách phù hợp.' : 'Chưa có khách mừng nào. Nhập ở khung phía trên.') + '</div>';
@@ -1179,11 +1185,30 @@ form.login .pwbox input{margin:0;padding-right:54px}
  }
  function mgPost(body){ return fetch(SCRIPT_URL, {method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({sdt: SDT, matKhau:key}, body))}).then(r => r.json()); }
  function mgLoad(){ if (!key) return; mgPost({action:'mungDS'}).then(mgTake).catch(() => {}); }
- function mgReset(){ mgEdit = ''; el('mgF').reset(); htSet(MG_LAST.ht); el('mgH').textContent = 'Thêm khách mừng'; el('mgSave').textContent = 'Thêm vào sổ'; el('mgCancel').hidden = true; mgSelects(null); }
+ function mgReset(){ mgEdit = ''; el('mgF').reset(); el('mgPick').hidden = true; mgTenCu = null; htSet(MG_LAST.ht); el('mgH').textContent = 'Thêm khách mừng'; el('mgSave').textContent = 'Thêm vào sổ'; el('mgCancel').hidden = true; mgSelects(null); }
  el('mgCancel').addEventListener('click', () => { mgReset(); el('mgMsg').textContent = ''; });
  el('mgFind').addEventListener('input', mgDraw);
  // chọn tên có sẵn trong KHACHMUNG thì tự điền mối quan hệ (nếu sheet có cột đó)
- el('mgTen').addEventListener('change', () => { if (!Array.isArray(KM)) return; const t = el('mgTen').value.trim().toLowerCase(), k = KM.find(x => x.ten.toLowerCase() === t); if (!k || !k.mqh) return; const sel = el('mgMqh'), o = [...sel.options].find(o => o.value.toLowerCase() === k.mqh.toLowerCase()); if (o) sel.value = o.value; });
+ function mgDatMqh(v){ const sel = el('mgMqh'); v = String(v || '').trim(); if (!v) return; let o = [...sel.options].find(o => o.value.toLowerCase() === v.toLowerCase()); if (!o) { o = new Option(v, v); sel.add(o); } sel.value = o.value; }
+ let mgTenCu = null;
+ function mgNhanDang(){
+  const box = el('mgPick');
+  const t = el('mgTen').value.trim().replace(/\s+/g, ' ').toLowerCase();
+  if (t === mgTenCu) return; mgTenCu = t;
+  box.hidden = true; box.innerHTML = '';
+  if (!Array.isArray(KM) || !t) return;
+  const ks = KM.filter(x => x.ten.replace(/\s+/g, ' ').toLowerCase() === t);
+  const nhom = [...new Set(ks.map(x => x.mqh).filter(Boolean))];
+  if (nhom.length === 1) { mgDatMqh(nhom[0]); return; }
+  if (nhom.length > 1) {
+   el('mgMqh').value = '';
+   box.innerHTML = '<span>Có ' + nhom.length + ' khách cùng tên này, chọn đúng nhóm:</span>' + nhom.map(n => '<button type="button" data-v="' + esc(n) + '">' + esc(n) + '</button>').join('');
+   box.hidden = false;
+  }
+ }
+ el('mgTen').addEventListener('change', mgNhanDang);
+ el('mgTen').addEventListener('input', () => { if (el('mgTen').value === '' ) { el('mgPick').hidden = true; } else if ([...el('mgNames').options].some(o => o.value === el('mgTen').value)) mgNhanDang(); });
+ el('mgPick').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mgDatMqh(b.dataset.v); el('mgPick').hidden = true; el('mgTien').focus(); });
  el('mgF').addEventListener('submit', e => {
   e.preventDefault();
   const m = el('mgMsg'), btn = el('mgSave');
@@ -1205,7 +1230,7 @@ form.login .pwbox input{margin:0;padding-right:54px}
   const id = b.closest('.g').dataset.id, it = (MUNG || []).find(x => x.id === id); if (!it) return;
   if (b.classList.contains('ed')) {
    mgEdit = id; el('mgTen').value = it.ten; el('mgTien').value = it.soTien.toLocaleString('vi-VN'); el('mgNote').value = it.ghiChu;
-   el('mgMqh').value = it.moiQuanHe; el('mgSK').value = it.suKien; htSet(it.hinhThuc);
+   el('mgMqh').value = ''; mgDatMqh(it.moiQuanHe); el('mgSK').value = it.suKien; el('mgPick').hidden = true; mgTenCu = it.ten.trim().replace(/\s+/g, ' ').toLowerCase(); htSet(it.hinhThuc);
    el('mgH').textContent = 'Sửa khách mừng'; el('mgSave').textContent = 'Lưu thay đổi'; el('mgCancel').hidden = false;
    el('mgF').scrollIntoView({behavior:'smooth', block:'start'}); return;
   }
